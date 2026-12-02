@@ -13,7 +13,7 @@ Update the status column in the same PR that completes a task.
 | D2b | Dev wallet funding utility (faucet rate-limited) | DONE | All five wallets funded and `ok` on Preprod (Estate 9939.82 tADA, others 15 tADA, one UTxO each) |
 | D3 | Mint transaction (estate) | DONE | Real Preprod mint `cced36a2a42332eb6ffd6b5d40b288d196279e1c17f37abd7a39af97bf069331`, lot `33883bd148945d80b46c57c3c7e31f9bad9ca4193eee13c51d8addc433157c80`. `cardano:verify` printed VERIFIED (18/18 checks, 26 Nov 2026 run; re-checked read-only on 2 Dec 2026). 167 offline tests |
 | D4 | Checkpoint txs (factory, broker, auctioneer, exporter) | DONE | One generic `advance` builder (`advanceTx.ts`) + runner, journal, verifiers. 233 offline tests pass (66 new), whole-project `tsc` clean. The real compiled validator accepts all four stages and refuses 31 tampered checkpoints offline. Read-only real-chain checks pass (lot read from its name, wrong role refused, journey verified). Real Preprod run 2 Dec 2026: factory `3f5dae5a…1220`, broker `78b5cdcb…4633`, auctioneer `d377eb03…716f`, exporter `a882a0c3…ad7b`; `cardano:verify -- --lot` journey VERIFIED (all checks PASS). Blockfrost evaluation of a script spend worked on the real run |
-| D5 | Negative proofs (wrong role, wrong order) | not started | Use script evaluation, not burned collateral |
+| D5 | Negative proofs (wrong role, wrong order) | CODE DONE; real Preprod: terminal case proven, checkpoint cases pending a fresh lot | `cardano:negative` builds wrong checkpoints and asks the chain's evaluator about them: evaluation only, no signing or submission code, no collateral at risk. 245 offline tests (12 new): every case at every stage against the real validator. On Preprod the Exported lot's 2 terminal attempts are refused (`docs/evidence/d5-negative-exported-33883bd14894.json`). **Waiting on:** mint a fresh lot (two for the double-input case) and run `cardano:negative` at Harvested, ideally after each checkpoint too (runbook below) |
 | D6 | Read state + history via Blockfrost, DTO for Fikry | not started | |
 | D7 | `app/src/lib/data/cardano.ts` behind `TeaTrailSource` | not started | See conflict B |
 | D8 | Sale handoff (Midnight result -> Sold) | not started | Labelled `demo-manual` fallback decision on 5 Dec |
@@ -24,8 +24,8 @@ Update the status column in the same PR that completes a task.
 
 Done and working: Aiken `lot_tracker` (mint + spend + else), 12 tests, committed blueprint; Next.js UI on mock data
 behind `TeaTrailSource`; mock enforces the same rules as the contract (`rules.ts`).
-Added so far: `app/src/lib/cardano/{lotName,script,funding,codecs,mintTx,utxoPrep,advanceTx}.ts`, `app/scripts/cardano/*`
-(strict Blockfrost client, funding, prepare, mint, advance, verify, journals), `app/tests/cardano/*` (233 tests),
+Added so far: `app/src/lib/cardano/{lotName,script,funding,codecs,mintTx,utxoPrep,advanceTx,tamperTx}.ts`, `app/scripts/cardano/*`
+(strict Blockfrost client, funding, prepare, mint, advance, negative, verify, journals), `app/tests/cardano/*` (245 tests),
 Aiken test `lot_name_matches_offchain_fixture`, `.secrets/` in `.gitignore`.
 Missing: Blockfrost state/history DTO (D6), wallet connect, `cardano.ts`.
 
@@ -52,6 +52,16 @@ Missing: Blockfrost state/history DTO (D6), wallet connect, `cardano.ts`.
 - **Verification:** `verifyAdvance` (after each tx: in a block with valid scripts, spent the expected lot UTxO, one script input, collateral declared and unspent, one NFT output at the script with exactly the NFT, datum equals what we submitted, one stage forward, holder is the registered role key, the spent UTxO carried the previous datum, supply still 1 and never re-minted, tx in the asset history after the mint, NFT in one UTxO). `cardano:verify -- --lot <name>` now also prints and checks the whole journey: every tx that touched the NFT, oldest first, each a valid one-stage step by the registered role.
 - **Tests (offline, the real compiled validator via Scalus):** all four stages accepted (hand-built controls too); 31 tampered checkpoints refused by the validator itself, each a genuine Plutus failure and each with an untampered control: wrong role (5), skipped stage (2), no movement (1), going backwards (2), editing region/grade/weight/harvest date/estate/lot name (6), Sold without a sale / zero price / negative price, a sale sneaked in early, rewritten or erased at Exported (6), Exported is terminal (2), NFT dropped / moved to a wallet / sent to another script address / no continuing output / two continuing outputs / no inline datum (6), two script inputs. The compiled validator has no trace strings, so a refusal reads "Error evaluated" and the *reason* is established by the controls (same tx, one knob changed). Runner tests (fake ledger driven by the real signed bytes): full journey, dry-run, declined, wrong role, unprepared wallet, crash after signing, pending refusal, recover/resubmit, TTL expiry, node rejection, losing a race on a stale lot UTxO, verifiers failing on wrong expectations and on a history that skips a stage.
 - **Was not provable offline (now proven on Preprod, 2 Dec 2026):** Blockfrost's own evaluator on a script *spend* with an inline-datum input has only been exercised against the mint so far. The first real `--dry-run` for the factory is the check; nothing is signed by it.
+
+## D5: how the negative proofs work
+
+- **Evaluation only.** `tamperTx.ts` builds a deliberately wrong checkpoint and hands it to an evaluator (Blockfrost/Ogmios on chain, Scalus offline). It returns a verdict and drops the bytes; `tamperTx.ts` and `negative.ts` contain no signing, submission or mnemonic code (a test enforces that). A failed Plutus script during *evaluation* costs nothing, unlike a submitted tx that fails phase 2 and burns collateral.
+- **One defect per case, plus a control.** Each tampered tx differs from the valid checkpoint by a single knob, and every non-terminal stage has an untampered control that must be ACCEPTED. A refusal only counts when the control passes and the refusal is a genuine script failure: missing inputs, bad addresses, unreadable responses and network errors are classed *inconclusive*, never evidence.
+- **Cases (per stage, where they apply):** wrong role signs and holds (each other registered role, including the estate), right datum but wrong signer; skipped stage, no movement, going backwards; editing region / grade / weight / harvest date / estate / lot name; Sold with no sale / zero / negative price, a sale sneaked in early, a sale rewritten or erased at Exported; NFT dropped, NFT to a wallet, NFT to another script address, no continuing output, two continuing outputs, no inline datum; two script inputs (needs a second lot in the same stage, `--second-lot`); on an Exported lot the terminal rule (re-export, reopen). A case whose signer wallet is not prepared is skipped and reported, never run with a stand-in.
+- **Real chain output format.** Blockfrost's evaluator reports a refused script as `EvaluationFailure: { ScriptFailures: {} }` (Ogmios v5); the map is empty, so it identifies the failure class but not the rule. The rule is established by the control: same transaction, one knob changed. On a terminal lot there is no control (nothing can follow Exported), so that proof rests on the contract (`next_stage(Exported) = None`) plus the offline matrix.
+- **Stale UTxO** is a ledger-level refusal (the node answers BadInputs, nothing executes), so it is covered by the runner test and the journal logic, not by `cardano:negative`.
+- **Mint-side negatives** (stranger mints, wrong stage, second asset, ...) stay as the 12 offline tests in `mintTx.test.ts`; they are not repeated on chain.
+- **Evidence files** go to `docs/evidence/d5-negative-<stage>-<lot12>.json` (public data only: policy, script address, lot, per-case verdict).
 
 ## Contract review notes (baseline v1; none block the Preprod milestone)
 
@@ -138,7 +148,9 @@ npm run cardano:advance -- --lot <name> --role auctioneer --winner buyer-7 --pri
 npm run cardano:advance -- --lot <name> --role exporter --note "HAM, container 7"
 npm run cardano:advance -- --recover [--lot <name>] [--resubmit]   # after a timeout/crash; never advances anew
 npm run cardano:verify -- --lot <name>    # read-only: current state + the whole journey, every tx checked
-npm run test:cardano                      # 233 tests
+npm run cardano:negative -- --lot <name>  # D5: evaluation-only negative proofs for the lot's current stage (never signs or submits)
+npm run cardano:negative -- --lot <name> --second-lot <name2>   # also the two-script-inputs case (both lots in the same stage)
+npm run test:cardano                      # 245 tests
 ```
 
 ### Advance flags
@@ -168,5 +180,7 @@ Exit codes: 0 minted and verified, 1 nothing new submitted, 2 submitted but not 
 | Exported | `78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c7333883bd148945d80b46c57c3c7e31f9bad9ca4193eee13c51d8addc433157c80` | Exporter | `a882a0c302f5449fc16fc448e29c265dcd1c720af13c694550b69abe1057ad7b` | | VERIFIED (`cardano:verify` journey, 2 Dec 2026) | https://preprod.cardanoscan.io/transaction/a882a0c302f5449fc16fc448e29c265dcd1c720af13c694550b69abe1057ad7b |
 
 Source commit: `483c638` + uncommitted D3/D4 work | Policy ID: `78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73` / script address: `addr_test1wpu0dhwdlztwga76wyxdkahcaanqpj9jhp4y0455hk3ecuck8pzra` | Wrong-role evidence: CLI refusal on the real chain (`--role broker` on a Harvested lot: "only the factory can sign"), no tx; validator refusals are offline (D4 tests), on-chain negative proof is D5 | Wrong-order evidence: offline only (skipped/backwards stages refused by the real validator); D5 | Auction source: demo-manual (Sold checkpoint typed by hand: buyer-7, 1450 LKR, auction-1)
+
+D5 on-chain negative proofs (evaluation only): 2 Dec 2026, lot `33883bd1…7c80` at Exported: 2 of 2 terminal attempts refused by the validator (`docs/evidence/d5-negative-exported-33883bd14894.json`). Checkpoint-stage cases: pending a fresh lot.
 
 Output index column left blank: `cardano:verify` does not print it. Full journey (mint + 4 checkpoints) printed VERIFIED with every per-step check PASS.

@@ -1,0 +1,34 @@
+{
+  "generatedAt": "2026-12-02T17:51:47.509Z",
+  "network": "preprod",
+  "note": "evaluation only: nothing signed, nothing submitted, no collateral at risk",
+  "policyId": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73",
+  "scriptAddress": "addr_test1wpu0dhwdlztwga76wyxdkahcaanqpj9jhp4y0455hk3ecuck8pzra",
+  "lotName": "33883bd148945d80b46c57c3c7e31f9bad9ca4193eee13c51d8addc433157c80",
+  "lotUtxo": "a882a0c302f5449fc16fc448e29c265dcd1c720af13c694550b69abe1057ad7b#0",
+  "stage": "Exported",
+  "nextStage": null,
+  "controlAccepted": null,
+  "allRefusedByValidator": true,
+  "skipped": [],
+  "results": [
+    {
+      "id": "terminal-reexport",
+      "group": "terminal",
+      "label": "Exported is terminal: the exporter cannot export it again",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"9c1b6791-4292-4c5a-a1d1-06e3461f00e1\\\""
+    },
+    {
+      "id": "terminal-reopen",
+      "group": "terminal",
+      "label": "Exported is terminal: the estate cannot reopen it as Harvested",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"abb0881a-0416-47e9-8cbc-63d05d2ae70e\\\""
+    }
+  ]
+}

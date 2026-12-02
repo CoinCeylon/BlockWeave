@@ -15,6 +15,7 @@
     "cardano:prepare": "tsx scripts/cardano/prepare.ts",
     "cardano:mint": "tsx scripts/cardano/mint.ts",
     "cardano:advance": "tsx scripts/cardano/advance.ts",
+    "cardano:negative": "tsx scripts/cardano/negative.ts",
     "cardano:verify": "tsx scripts/cardano/verify-lot.ts"
   },
   "dependencies": {
