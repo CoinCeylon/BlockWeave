@@ -1,0 +1,220 @@
+{
+  "generatedAt": "2026-12-02T19:14:21.855Z",
+  "network": "preprod",
+  "policyId": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73",
+  "scriptAddress": "addr_test1wpu0dhwdlztwga76wyxdkahcaanqpj9jhp4y0455hk3ecuck8pzra",
+  "lots": [
+    {
+      "lotName": "87c70e19252f0ce95cec8e260bba604071e3c36ee740868aaf2c71b3cdb2910c",
+      "estate": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+      "estateName": "Estate",
+      "region": "Nuwara Eliya",
+      "grade": "BOPF",
+      "weightKg": 1200,
+      "harvestDate": 1796169600000,
+      "stage": "Harvested",
+      "holder": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+      "note": "D5 lot B",
+      "sale": null,
+      "history": [
+        {
+          "stage": "Harvested",
+          "by": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+          "byName": "Estate",
+          "note": "D5 lot B",
+          "at": 1796238458000,
+          "txHash": "8b75734ab9d1729a79cd624ca93d4ae7d3637074c80108ec41fcb5af4c6e5c5b"
+        }
+      ],
+      "chain": {
+        "assetUnit": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c7387c70e19252f0ce95cec8e260bba604071e3c36ee740868aaf2c71b3cdb2910c",
+        "policyId": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73",
+        "scriptAddress": "addr_test1wpu0dhwdlztwga76wyxdkahcaanqpj9jhp4y0455hk3ecuck8pzra",
+        "utxo": {
+          "txHash": "8b75734ab9d1729a79cd624ca93d4ae7d3637074c80108ec41fcb5af4c6e5c5b",
+          "outputIndex": 0
+        },
+        "historyOk": true,
+        "problems": [],
+        "checkpointCount": 1
+      }
+    },
+    {
+      "lotName": "61376edb69facbbb8a48fcb6d5fa444ca9dccd229e880d55c2b212b036fe0239",
+      "estate": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+      "estateName": "Estate",
+      "region": "Nuwara Eliya",
+      "grade": "BOPF",
+      "weightKg": 1200,
+      "harvestDate": 1796169600000,
+      "stage": "Harvested",
+      "holder": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+      "note": "D5 lot B",
+      "sale": null,
+      "history": [
+        {
+          "stage": "Harvested",
+          "by": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+          "byName": "Estate",
+          "note": "D5 lot B",
+          "at": 1796238290000,
+          "txHash": "f336fd11b55d7590b9bde0d5eeb6f6e36df980629c6166edfa20ab89ade3fc02"
+        }
+      ],
+      "chain": {
+        "assetUnit": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c7361376edb69facbbb8a48fcb6d5fa444ca9dccd229e880d55c2b212b036fe0239",
+        "policyId": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73",
+        "scriptAddress": "addr_test1wpu0dhwdlztwga76wyxdkahcaanqpj9jhp4y0455hk3ecuck8pzra",
+        "utxo": {
+          "txHash": "f336fd11b55d7590b9bde0d5eeb6f6e36df980629c6166edfa20ab89ade3fc02",
+          "outputIndex": 0
+        },
+        "historyOk": true,
+        "problems": [],
+        "checkpointCount": 1
+      }
+    },
+    {
+      "lotName": "299b51f6d821aa1f3e8b96f8c6d84cbf1ed7cfaeef3473149f3ca753065421ab",
+      "estate": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+      "estateName": "Estate",
+      "region": "Nuwara Eliya",
+      "grade": "BOPF",
+      "weightKg": 1200,
+      "harvestDate": 1796169600000,
+      "stage": "Harvested",
+      "holder": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+      "note": "D5 lot A",
+      "sale": null,
+      "history": [
+        {
+          "stage": "Harvested",
+          "by": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+          "byName": "Estate",
+          "note": "D5 lot A",
+          "at": 1796238207000,
+          "txHash": "4dbd07b05b734890889f4000930fb50f289416b64793493c1002bd96d50f6821"
+        }
+      ],
+      "chain": {
+        "assetUnit": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73299b51f6d821aa1f3e8b96f8c6d84cbf1ed7cfaeef3473149f3ca753065421ab",
+        "policyId": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73",
+        "scriptAddress": "addr_test1wpu0dhwdlztwga76wyxdkahcaanqpj9jhp4y0455hk3ecuck8pzra",
+        "utxo": {
+          "txHash": "4dbd07b05b734890889f4000930fb50f289416b64793493c1002bd96d50f6821",
+          "outputIndex": 0
+        },
+        "historyOk": true,
+        "problems": [],
+        "checkpointCount": 1
+      }
+    },
+    {
+      "lotName": "33883bd148945d80b46c57c3c7e31f9bad9ca4193eee13c51d8addc433157c80",
+      "estate": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+      "estateName": "Estate",
+      "region": "Nuwara Eliya",
+      "grade": "BOPF",
+      "weightKg": 1200,
+      "harvestDate": 1796169600000,
+      "stage": "Exported",
+      "holder": "66ebe8f00aca3f12f3c3ac632f1a4724314059a361cf5cadbe233e1a",
+      "note": "HAM, container 7",
+      "sale": {
+        "winner": "buyer-7",
+        "priceLkr": 1450,
+        "auctionId": "auction-1"
+      },
+      "history": [
+        {
+          "stage": "Harvested",
+          "by": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+          "byName": "Estate",
+          "note": "",
+          "at": 1796229019000,
+          "txHash": "cced36a2a42332eb6ffd6b5d40b288d196279e1c17f37abd7a39af97bf069331"
+        },
+        {
+          "stage": "Processed",
+          "by": "7b66d3687cee7614da46b43a4ca70e918b2805a46b5f3141eafaaef6",
+          "byName": "Factory",
+          "note": "CTC, 1180 kg",
+          "at": 1796232160000,
+          "txHash": "3f5dae5a2ed53040ff49a0504ac3513151a60a3c390ca24e4e652ed568731220"
+        },
+        {
+          "stage": "Brokered",
+          "by": "2feed521e8f3630d4f816835c891ad367684d1b4940498a3ae1a66ed",
+          "byName": "Broker",
+          "note": "Lot 42",
+          "at": 1796232248000,
+          "txHash": "78b5cdcbd67f6e190bc770b8aa900a0d6fb9c8e1308552b2e46ed582d4c54633"
+        },
+        {
+          "stage": "Sold",
+          "by": "e9ab669178aaa0d4a50d3d02d38b879bc3efe465d7857106f8cb18e2",
+          "byName": "Auction house",
+          "note": "",
+          "at": 1796232493000,
+          "txHash": "d377eb0302a588e21ce8b7551c3bed4b61d7b438f0f79744daa5b46b56de716f"
+        },
+        {
+          "stage": "Exported",
+          "by": "66ebe8f00aca3f12f3c3ac632f1a4724314059a361cf5cadbe233e1a",
+          "byName": "Exporter",
+          "note": "HAM, container 7",
+          "at": 1796232555000,
+          "txHash": "a882a0c302f5449fc16fc448e29c265dcd1c720af13c694550b69abe1057ad7b"
+        }
+      ],
+      "chain": {
+        "assetUnit": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c7333883bd148945d80b46c57c3c7e31f9bad9ca4193eee13c51d8addc433157c80",
+        "policyId": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73",
+        "scriptAddress": "addr_test1wpu0dhwdlztwga76wyxdkahcaanqpj9jhp4y0455hk3ecuck8pzra",
+        "utxo": {
+          "txHash": "a882a0c302f5449fc16fc448e29c265dcd1c720af13c694550b69abe1057ad7b",
+          "outputIndex": 0
+        },
+        "historyOk": true,
+        "problems": [],
+        "checkpointCount": 5
+      }
+    },
+    {
+      "lotName": "dabc9b5b334783351bfa4d646dd5c03fc354a5176bd6d5b0521b025a6b02b0ab",
+      "estate": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+      "estateName": "Estate",
+      "region": "Nuwara Eliya",
+      "grade": "BOPF",
+      "weightKg": 1200,
+      "harvestDate": 1795651200000,
+      "stage": "Harvested",
+      "holder": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+      "note": "First flush",
+      "sale": null,
+      "history": [
+        {
+          "stage": "Harvested",
+          "by": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+          "byName": "Estate",
+          "note": "First flush",
+          "at": 1795676710000,
+          "txHash": "0afdcbb97a5a54d341e19ec2971b65716838a5c4dcbba5d8b3bb4d3bca817263"
+        }
+      ],
+      "chain": {
+        "assetUnit": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73dabc9b5b334783351bfa4d646dd5c03fc354a5176bd6d5b0521b025a6b02b0ab",
+        "policyId": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73",
+        "scriptAddress": "addr_test1wpu0dhwdlztwga76wyxdkahcaanqpj9jhp4y0455hk3ecuck8pzra",
+        "utxo": {
+          "txHash": "0afdcbb97a5a54d341e19ec2971b65716838a5c4dcbba5d8b3bb4d3bca817263",
+          "outputIndex": 0
+        },
+        "historyOk": true,
+        "problems": [],
+        "checkpointCount": 1
+      }
+    }
+  ],
+  "rejected": []
+}

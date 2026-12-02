@@ -14,7 +14,7 @@ Update the status column in the same PR that completes a task.
 | D3 | Mint transaction (estate) | DONE | Real Preprod mint `cced36a2a42332eb6ffd6b5d40b288d196279e1c17f37abd7a39af97bf069331`, lot `33883bd148945d80b46c57c3c7e31f9bad9ca4193eee13c51d8addc433157c80`. `cardano:verify` printed VERIFIED (18/18 checks, 26 Nov 2026 run; re-checked read-only on 2 Dec 2026). 167 offline tests |
 | D4 | Checkpoint txs (factory, broker, auctioneer, exporter) | DONE | One generic `advance` builder (`advanceTx.ts`) + runner, journal, verifiers. 233 offline tests pass (66 new), whole-project `tsc` clean. The real compiled validator accepts all four stages and refuses 31 tampered checkpoints offline. Read-only real-chain checks pass (lot read from its name, wrong role refused, journey verified). Real Preprod run 2 Dec 2026: factory `3f5dae5a…1220`, broker `78b5cdcb…4633`, auctioneer `d377eb03…716f`, exporter `a882a0c3…ad7b`; `cardano:verify -- --lot` journey VERIFIED (all checks PASS). Blockfrost evaluation of a script spend worked on the real run |
 | D5 | Negative proofs (wrong role, wrong order) | DONE; real Preprod proven at Harvested (21 of 21) and Exported (2 of 2); Processed, Brokered and Sold are proven offline only | `cardano:negative` builds wrong checkpoints and asks the chain's evaluator about them: evaluation only, no signing or submission code, no collateral at risk. 245 offline tests (12 new): every case at every stage against the real validator. On Preprod the Exported lot's 2 terminal attempts are refused (`docs/evidence/d5-negative-exported-33883bd14894.json`). On Preprod a fresh Harvested lot (with a second Harvested lot for the double-input case): the control was accepted by the real validator and 21 of 21 tampered checkpoints were refused (`docs/evidence/d5-negative-harvested-299b51f6d821.json`). **Optional:** repeat after each checkpoint to cover Processed, Brokered and Sold on chain (runbook below) |
-| D6 | Read state + history via Blockfrost, DTO for Fikry | not started | |
+| D6 | Read state + history via Blockfrost, DTO for Fikry | DONE (offline + real Preprod, read only) | `src/lib/cardano/lotView.ts`: `getChainLot` / `listChainLots` return the exact `LotWithHistory` the mock returns, plus a `chain` block (`historyOk`, `problems`, current UTxO). `npm run cardano:lots` runs it against Preprod. 24 offline tests (incl. every way the history can be wrong). On Preprod: 5 lots listed; the Exported lot reads back as 5 history rows, `historyOk: true` (`docs/evidence/d6-lot-33883bd14894.json`, list in `d6-lots-preprod.json`). Field mapping and caveats: "D6: the DTO" below |
 | D7 | `app/src/lib/data/cardano.ts` behind `TeaTrailSource` | not started | See conflict B |
 | D8 | Sale handoff (Midnight result -> Sold) | not started | Labelled `demo-manual` fallback decision on 5 Dec |
 | D9 | Schema v2 (guide section 8, checkpoint spec) | not started, needs team approval | See conflict A |
@@ -25,9 +25,9 @@ Update the status column in the same PR that completes a task.
 Done and working: Aiken `lot_tracker` (mint + spend + else), 12 tests, committed blueprint; Next.js UI on mock data
 behind `TeaTrailSource`; mock enforces the same rules as the contract (`rules.ts`).
 Added so far: `app/src/lib/cardano/{lotName,script,funding,codecs,mintTx,utxoPrep,advanceTx,tamperTx}.ts`, `app/scripts/cardano/*`
-(strict Blockfrost client, funding, prepare, mint, advance, negative, verify, journals), `app/tests/cardano/*` (245 tests),
+(strict Blockfrost client, funding, prepare, mint, advance, negative, verify, journals), `app/tests/cardano/*` (269 tests), `lotView.ts` (D6),
 Aiken test `lot_name_matches_offchain_fixture`, `.secrets/` in `.gitignore`.
-Missing: Blockfrost state/history DTO (D6), wallet connect, `cardano.ts`.
+Missing: wallet connect, `cardano.ts` (D7).
 
 ## D3: how the mint works (and why it is safe to re-run)
 
@@ -62,6 +62,18 @@ Missing: Blockfrost state/history DTO (D6), wallet connect, `cardano.ts`.
 - **Stale UTxO** is a ledger-level refusal (the node answers BadInputs, nothing executes), so it is covered by the runner test and the journal logic, not by `cardano:negative`.
 - **Mint-side negatives** (stranger mints, wrong stage, second asset, ...) stay as the 12 offline tests in `mintTx.test.ts`; they are not repeated on chain.
 - **Evidence files** go to `docs/evidence/d5-negative-<stage>-<lot12>.json` (public data only: policy, script address, lot, per-case verdict).
+
+## D6: the DTO (what the UI gets from Cardano)
+
+`lotView.ts` is read only (no wallet, signing or submission; a test enforces it). It needs four reads (`addressUtxos`, `addressUtxosWithAsset`, `assetTransactions`, `txUtxos`), which the strict Blockfrost client provides, and never Mesh's `fetchAddressUTxOs` (it swallows errors).
+
+- **Shape.** `ChainLot = LotWithHistory & { chain }`: assignable to the shared type, so `LotWithHistory` consumers need no change. `chain` is extra: `{ assetUnit, policyId, scriptAddress, utxo, historyOk, problems, checkpointCount }`. The shared `types.ts` is untouched.
+- **Current state** is the one UTxO at the script address holding the lot's NFT; its inline datum is the state. **History** is every transaction that touched the NFT, oldest first; each transaction's NFT output datum is one `Checkpoint` (the first row is the mint, stage Harvested, like the mock).
+- **Field mapping.** `lotName` = 64-hex asset name. `estate`, `holder`, `Checkpoint.by` = **key hashes** (the mock uses party ids; see conflict B). `estateName`, `byName` = a display name that is NOT on chain: the registered role label ("Estate", "Factory", "Broker", "Auction house", "Exporter"), an optional `names` map keyed by key hash, or "Unregistered key 9f9f9f9f…". `Checkpoint.at` = block time in ms (Blockfrost gives seconds). `Checkpoint.note` = the datum note written by that checkpoint. `sale` is on the lot, not on a checkpoint; its winner is the demo-manual string typed at the Sold step.
+- **Integrity, never hidden.** The history is walked: first row a fresh Harvested lot held by the registered estate, each next transaction spends the previous output, moves one stage forward, leaves the origin fields alone and is held by the registered key for that stage; the last output must be the NFT's current UTxO with the same datum. Any failure goes in `chain.problems` and sets `historyOk: false`; the lot is still returned so the UI can warn. `historyOk` is never true by default.
+- **Throws vs null.** Unknown lot: `null`. A lot that existed but whose present state cannot be read (NFT left the script, held twice, no or undecodable datum, datum for another lot): `ChainViewError`. Network, rate-limit and bad-key errors propagate; they never become "no lots". In the list, an unreadable UTxO is reported in `rejected` with the reason.
+- **Not checked here** (use `cardano:verify`): the mint's uniqueness proof and that each transaction's scripts validated.
+- **For D7.** Listing costs one history walk per lot (about 2 requests per row plus 1), fine for a demo; a server route should cache it. Blockfrost can lag a few seconds behind a confirmed tx (a lot just minted may not list yet). `StrictBlockfrost` lives in `scripts/cardano/`; D7 needs it importable from server code (`lotView.ts` itself only depends on the structural `LotViewReader` type).
 
 ## Contract review notes (baseline v1; none block the Preprod milestone)
 
@@ -150,7 +162,9 @@ npm run cardano:advance -- --recover [--lot <name>] [--resubmit]   # after a tim
 npm run cardano:verify -- --lot <name>    # read-only: current state + the whole journey, every tx checked
 npm run cardano:negative -- --lot <name>  # D5: evaluation-only negative proofs for the lot's current stage (never signs or submits)
 npm run cardano:negative -- --lot <name> --second-lot <name2>   # also the two-script-inputs case (both lots in the same stage)
-npm run test:cardano                      # 245 tests
+npm run cardano:lots                      # D6: read-only list of every lot as the UI sees it (stage, journey length, history OK?)
+npm run cardano:lots -- --lot <name>      # one lot as the exact JSON the UI receives (add --write to save evidence)
+npm run test:cardano                      # 269 tests
 ```
 
 ### Advance flags
@@ -182,5 +196,7 @@ Exit codes: 0 minted and verified, 1 nothing new submitted, 2 submitted but not 
 Source commit: `483c638` + uncommitted D3/D4 work | Policy ID: `78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73` / script address: `addr_test1wpu0dhwdlztwga76wyxdkahcaanqpj9jhp4y0455hk3ecuck8pzra` | Wrong-role evidence: CLI refusal on the real chain (`--role broker` on a Harvested lot: "only the factory can sign"), no tx; validator refusals on the real chain: D5 evaluation at Harvested (5 wrong-signer cases, all refused; `docs/evidence/d5-negative-harvested-299b51f6d821.json`) | Wrong-order evidence: D5 evaluation at Harvested on the real chain (skip a stage, no movement, both refused); backwards is offline only (needs a lot past Harvested) | Auction source: demo-manual (Sold checkpoint typed by hand: buyer-7, 1450 LKR, auction-1)
 
 D5 on-chain negative proofs (evaluation only): 2 Dec 2026, lot `33883bd1…7c80` at Exported: 2 of 2 terminal attempts refused by the validator (`docs/evidence/d5-negative-exported-33883bd14894.json`). Lots `299b51f6…21ab` (mint tx `4dbd07b0…6821`) and `87c70e19…910c` (mint tx `8b75734a…5c5b`), both at Harvested, 2 Dec 2026: control accepted by the real validator, 21 of 21 tampered checkpoints refused, including the two-script-inputs case (`docs/evidence/d5-negative-harvested-299b51f6d821.json`). Refusals are generic script failures; the control is what shows which rule was broken. Not yet run on chain: Processed, Brokered, Sold.
+
+D6 read-only chain read: 2 Dec 2026, `npm run cardano:lots` listed 5 lots on this deployment (4 at Harvested, 1 at Exported), all `historyOk: true`; lot `33883bd1…7c80` read back as 5 history rows with the right roles in order (`docs/evidence/d6-lot-33883bd14894.json`, list in `docs/evidence/d6-lots-preprod.json`).
 
 Output index column left blank: `cardano:verify` does not print it. Full journey (mint + 4 checkpoints) printed VERIFIED with every per-step check PASS.
