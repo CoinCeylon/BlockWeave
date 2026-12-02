@@ -6,6 +6,7 @@
 *.vkey
 *.mnemonic
 seed*.txt
+.secrets/
 
 # Node / Next.js
 node_modules/

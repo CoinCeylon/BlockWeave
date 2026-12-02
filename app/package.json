@@ -6,9 +6,20 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "cardano:wallets": "tsx scripts/cardano/gen-dev-wallets.ts",
+    "cardano:derive": "tsx scripts/cardano/derive-deployment.ts",
+    "test:cardano": "tsx --test \"tests/cardano/*.test.ts\"",
+    "cardano:balances": "tsx scripts/cardano/balances.ts",
+    "cardano:fund": "tsx scripts/cardano/fund.ts",
+    "cardano:prepare": "tsx scripts/cardano/prepare.ts",
+    "cardano:mint": "tsx scripts/cardano/mint.ts",
+    "cardano:advance": "tsx scripts/cardano/advance.ts",
+    "cardano:verify": "tsx scripts/cardano/verify-lot.ts"
   },
   "dependencies": {
+    "@meshsdk/core": "1.9.1",
+    "@meshsdk/core-cst": "1.9.1",
     "next": "16.4.6",
     "qrcode.react": "^4.2.0",
     "react": "19.3.0",
@@ -22,6 +33,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

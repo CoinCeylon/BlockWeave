@@ -1,0 +1,19 @@
+{
+  "network": "preprod",
+  "schemaVersion": 1,
+  "aikenVersion": "v1.1.24+unknown",
+  "plutusVersion": "v3",
+  "sourceCommit": "483c638ec835cf38e088371fd4b4850694213f59",
+  "sourceDirty": true,
+  "blueprintCompiledCodeSha256": "35075b74a86b5bd737ac770172ad595c0a597c94b5abe95cc3a8013d3bd0efde",
+  "appliedScriptSha256": "d6db79bb6ddf1ee0b9dbe329a933030b86e4ceeda90cfc48537dd972429777c9",
+  "policyId": "78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73",
+  "scriptAddress": "addr_test1wpu0dhwdlztwga76wyxdkahcaanqpj9jhp4y0455hk3ecuck8pzra",
+  "roles": {
+    "estate": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+    "factory": "7b66d3687cee7614da46b43a4ca70e918b2805a46b5f3141eafaaef6",
+    "broker": "2feed521e8f3630d4f816835c891ad367684d1b4940498a3ae1a66ed",
+    "auctioneer": "e9ab669178aaa0d4a50d3d02d38b879bc3efe465d7857106f8cb18e2",
+    "exporter": "66ebe8f00aca3f12f3c3ac632f1a4724314059a361cf5cadbe233e1a"
+  }
+}

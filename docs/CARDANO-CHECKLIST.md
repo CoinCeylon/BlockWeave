@@ -1,0 +1,172 @@
+# Cardano backend: living checklist (Gana / Person A)
+
+Last updated: 2 Dec 2026. Baseline commit: `483c638`. Network: **Cardano Preprod only**.
+Specs: `TeaTrail-System-and-Cardano-Development-Guide.md` (guide), `TeaTrail-Checkpoint-Data-and-Signing-Specification.md` (field spec; Project doc, to be copied to `docs/CHECKPOINT-DATA-SPEC.md`).
+Update the status column in the same PR that completes a task.
+
+## Status
+
+| ID | Task | Status | Evidence / next action |
+|---|---|---|---|
+| D1 | Audit contract + reproduce baseline | DONE | `aiken check`: 12 checks pass (11 baseline + 1 added). Blueprint rebuilt = committed (compiledCode identical). Aiken v1.1.24+bacbeb3, stdlib v3.0.0, Plutus V3 |
+| D2 | Role registry + script config | DONE | Mesh derivation verified against `aiken blueprint apply/hash/address`. `deployments/preprod-dev.json` derived: policy `78f6ddcd…8c73`, script `addr_test1wpu0dhwd…pzra`. Manifest is re-verified against the blueprint on every mint run |
+| D2b | Dev wallet funding utility (faucet rate-limited) | DONE | All five wallets funded and `ok` on Preprod (Estate 9939.82 tADA, others 15 tADA, one UTxO each) |
+| D3 | Mint transaction (estate) | DONE | Real Preprod mint `cced36a2a42332eb6ffd6b5d40b288d196279e1c17f37abd7a39af97bf069331`, lot `33883bd148945d80b46c57c3c7e31f9bad9ca4193eee13c51d8addc433157c80`. `cardano:verify` printed VERIFIED (18/18 checks, 26 Nov 2026 run; re-checked read-only on 2 Dec 2026). 167 offline tests |
+| D4 | Checkpoint txs (factory, broker, auctioneer, exporter) | DONE | One generic `advance` builder (`advanceTx.ts`) + runner, journal, verifiers. 233 offline tests pass (66 new), whole-project `tsc` clean. The real compiled validator accepts all four stages and refuses 31 tampered checkpoints offline. Read-only real-chain checks pass (lot read from its name, wrong role refused, journey verified). Real Preprod run 2 Dec 2026: factory `3f5dae5a…1220`, broker `78b5cdcb…4633`, auctioneer `d377eb03…716f`, exporter `a882a0c3…ad7b`; `cardano:verify -- --lot` journey VERIFIED (all checks PASS). Blockfrost evaluation of a script spend worked on the real run |
+| D5 | Negative proofs (wrong role, wrong order) | not started | Use script evaluation, not burned collateral |
+| D6 | Read state + history via Blockfrost, DTO for Fikry | not started | |
+| D7 | `app/src/lib/data/cardano.ts` behind `TeaTrailSource` | not started | See conflict B |
+| D8 | Sale handoff (Midnight result -> Sold) | not started | Labelled `demo-manual` fallback decision on 5 Dec |
+| D9 | Schema v2 (guide section 8, checkpoint spec) | not started, needs team approval | See conflict A |
+| D10 | README, test report, evidence log | not started | |
+
+## What exists today
+
+Done and working: Aiken `lot_tracker` (mint + spend + else), 12 tests, committed blueprint; Next.js UI on mock data
+behind `TeaTrailSource`; mock enforces the same rules as the contract (`rules.ts`).
+Added so far: `app/src/lib/cardano/{lotName,script,funding,codecs,mintTx,utxoPrep,advanceTx}.ts`, `app/scripts/cardano/*`
+(strict Blockfrost client, funding, prepare, mint, advance, verify, journals), `app/tests/cardano/*` (233 tests),
+Aiken test `lot_name_matches_offchain_fixture`, `.secrets/` in `.gitignore`.
+Missing: Blockfrost state/history DTO (D6), wallet connect, `cardano.ts`.
+
+## D3: how the mint works (and why it is safe to re-run)
+
+- **Reuse:** contract unchanged (datum schema untouched), `deriveScript` + registry, `deployments/preprod-dev.json`, `lotNameFromSeed`, strict Blockfrost client.
+- **Datum:** `codecs.ts` encodes/decodes `LotDatum` exactly as `types.ak` (Constr 0, 10 fields; stage = Constr 0..4; `Option<Sale>` = Constr 0/1). Encoded as CBOR and passed to the builder as CBOR, so the on-chain bytes are ours. Off-chain limits (contract does not enforce): region/grade <= 64 bytes, note <= 256 bytes, weight 1..1,000,000 kg, harvest date 2000..2100 (ms).
+- **Single-UTxO wallets:** `cardano:prepare` self-sends a 5 tADA pure-ADA collateral UTxO; the large change UTxO is the seed. Collateral must be 5..10 tADA, pure ADA, and is never spent unless the script fails.
+- **Transaction:** seed spent, one NFT minted (name = blake2b-256 of the seed output reference), one output at the script address with the inline datum, estate key as required signer, TTL 2 h, fee cap 1 tADA. Evaluated by the chain's evaluator with the **live** protocol parameters and **live** Plutus cost models (strict: missing data aborts).
+- **Defence in depth:** the serialised tx is re-read before signing (inputs, single mint entry, NFT output address/datum/ADA, no extra payees, signers, collateral, fee, TTL, script data hash).
+- **Recovery:** the signed tx is written to `.secrets/mint-journal.json` *before* submit. Re-sending identical bytes is idempotent. A new mint is refused while an earlier one is neither confirmed nor past its TTL. Past the TTL a tx can never confirm, so it is marked abandoned and the seed is free again. Nothing resubmits automatically; `--recover --resubmit` is explicit.
+- **Verification (`cardano:verify`):** asset exists under our policy, supply 1, minted once, held by exactly one UTxO at the script with a decodable inline datum, `lot_name` matches the NFT, estate registered, NFT name = hash of a spent (non-collateral) input, minting output at the script with a valid Harvested datum, tx in a block with valid scripts, asset history starts with the mint.
+
+## D4: how a checkpoint works (and why it is safe to re-run)
+
+- **Reuse, nothing changed:** same contract and datum schema, registry, deployment manifest, strict Blockfrost client, journal and recovery pattern, offline Scalus harness. `classify()` in `mintRunner.ts` was only widened to accept any entry with a tx hash and TTL.
+- **One generic builder** (`buildAdvanceTx`): spends the lot's script UTxO with `SpendAction::Advance` (`Constr 0 []`), creates exactly one continuing output at the same script address holding the same NFT with the next-stage inline datum. Origin fields untouched, stage one step forward, `holder` = the signing role's key hash, `Sold` requires `sale = Some(winner, priceLkr > 0, auctionId)`, the sale is carried unchanged into `Exported`. The continuing output carries `max(input ADA, min-ADA for the new datum)`.
+- **Signers:** Processed=factory, Brokered=broker, Sold=auctioneer, Exported=exporter (the estate never signs a checkpoint). Each uses its **own** separate collateral UTxO (5..10 tADA, pure ADA, never spent unless the script fails). The wrong `--role` for the lot's current stage is refused before anything is built.
+- **State comes from the chain:** `cardano:advance --lot <name>` reads the lot with `addressUtxosWithAsset` at the script address and decodes the inline datum (`lotState.ts`). Zero or several holders, a missing/foreign datum or a name mismatch is an error, never a guess.
+- **Strict parameters:** protocol parameters and Plutus cost models are fetched by the strict client (never Mesh's silent default). `txIn(..., scriptSize = 0)`, TTL 2 h, fee cap 1 tADA.
+- **Defence in depth** (`assertAdvanceTxSafe`, re-reads the *serialised* tx): exactly one script input, only offered wallet inputs, collateral declared and not spent, no mint/burn/certs/withdrawals/reference inputs, exactly one output at the script holding only the NFT with exactly the intended inline datum (and a TypeScript mirror of `rules.valid_transition` re-run on that decoded datum), every other output pays the signing role only and carries no tokens, exactly one redeemer = `Advance`, required signers = the role key only, fee cap, TTL, script data hash.
+- **Journal + recovery** (`.secrets/advance-journal.json`, git-ignored, public data only): the signed tx is journaled *before* submit. A new checkpoint for a lot is refused while an earlier one for that lot is neither confirmed nor past its TTL (other lots are not blocked). Past the TTL the tx can never confirm, so it is marked abandoned. A 4xx from the node marks it abandoned (nothing changed on chain). Nothing resubmits automatically; `--recover` inspects, `--recover --resubmit` re-sends the stored bytes. Run one checkpoint at a time per role wallet (two pending txs from the same wallet could pick the same fee UTxO; the node would reject the second, which is harmless).
+- **Sold is `demo-manual`:** `--winner --price --auction-id` are typed by hand and recorded in the journal as `saleSource: "demo-manual"` until the Midnight handoff exists (D8). The datum schema is unchanged, so the label lives in the journal and the evidence log, not on chain.
+- **Verification:** `verifyAdvance` (after each tx: in a block with valid scripts, spent the expected lot UTxO, one script input, collateral declared and unspent, one NFT output at the script with exactly the NFT, datum equals what we submitted, one stage forward, holder is the registered role key, the spent UTxO carried the previous datum, supply still 1 and never re-minted, tx in the asset history after the mint, NFT in one UTxO). `cardano:verify -- --lot <name>` now also prints and checks the whole journey: every tx that touched the NFT, oldest first, each a valid one-stage step by the registered role.
+- **Tests (offline, the real compiled validator via Scalus):** all four stages accepted (hand-built controls too); 31 tampered checkpoints refused by the validator itself, each a genuine Plutus failure and each with an untampered control: wrong role (5), skipped stage (2), no movement (1), going backwards (2), editing region/grade/weight/harvest date/estate/lot name (6), Sold without a sale / zero price / negative price, a sale sneaked in early, rewritten or erased at Exported (6), Exported is terminal (2), NFT dropped / moved to a wallet / sent to another script address / no continuing output / two continuing outputs / no inline datum (6), two script inputs. The compiled validator has no trace strings, so a refusal reads "Error evaluated" and the *reason* is established by the controls (same tx, one knob changed). Runner tests (fake ledger driven by the real signed bytes): full journey, dry-run, declined, wrong role, unprepared wallet, crash after signing, pending refusal, recover/resubmit, TTL expiry, node rejection, losing a race on a stale lot UTxO, verifiers failing on wrong expectations and on a history that skips a stage.
+- **Was not provable offline (now proven on Preprod, 2 Dec 2026):** Blockfrost's own evaluator on a script *spend* with an inline-datum input has only been exercised against the mint so far. The first real `--dry-run` for the factory is the check; nothing is signed by it.
+
+## Contract review notes (baseline v1; none block the Preprod milestone)
+
+| # | Finding | Severity | Proposed handling |
+|---|---|---|---|
+| F1 | Continuing output does not require lovelace >= input lovelace, so a signer could skim ADA above what the ledger already forces | Low | Add check in schema-v2 PR |
+| F2 | `note`, `region`, `grade` are unbounded `ByteArray`: datum size, min-ADA and tx limits | Low | Bound in off-chain validation now; on-chain bound in v2 |
+| F3 | `Sold` checks `price_lkr > 0` only: no sold quantity, no non-empty `winner`/`auction_id` | Medium for spec V13/V15 | v2 |
+| F4 | No rule ties the Sold `winner` to the Exported signer (guide 9.4) | Design | Decide: fixed exporter for demo vs winner mapping |
+| F5 | `harvest_date` unchecked vs validity range; `weight_kg` only checked > 0 at mint | Low | Documented limit |
+| F6 | Exported output is frozen with its ADA locked forever | By design | Document |
+| F7 | `contracts/cardano/aiken.lock` is untracked | Hygiene | Commit it to pin stdlib |
+| F8 | Registry is a script parameter: any key change = new script identity, old lots stranded | By design | Freeze config per demo run |
+
+Verified invariants (tests): estate-only mint, mint only at Harvested, exact one-stage-forward moves, role signature,
+origin immutable, Sold needs price, Exported frozen. Not covered by tests yet: duplicate/extra mint under the policy,
+mint with missing seed input, two script inputs in one tx, missing/extra continuing output, NFT moved away.
+These are the C03/C11 tests to add in D5.
+
+## Architectural conflicts / decisions (nothing below is implemented yet)
+
+- **A. Baseline datum vs expanded spec.** Datum v1 has grade + `weight_kg` at mint, no per-stage quantities, no evidence.
+  Spec wants grams, grade assigned by the factory, stage facts and evidence commitments. Moving grade is a change to
+  `types.ak`, `rules.ak`, `types.ts`, mock, forms and tests, and changes script identity. **Plan:** finish the five-tx
+  milestone on v1, then one team-approved `a/schema-v2` PR.
+- **B. `TeaTrailSource` takes a mock `Party`.** In chain mode role must come from the wallet key hash via the registry.
+  **Plan:** keep the interface; chain `Party = { id: paymentKeyHash, name, role }` resolved from the manifest; Fikry swaps
+  `useParty` for a wallet provider in chain mode. Non-breaking, needs a heads-up to Fikry.
+- **C. Two registries.** Dev (CLI, disposable keys) and demo (five Lace accounts) have different script identities, so lots
+  minted under one are invisible to the other. Both are just manifests in `deployments/`.
+- **D. JSON import from outside `app/`.** README imports `contracts/cardano/plutus.json` by relative path; Turbopack may
+  refuse files outside the app root. Test at D7; fall back to a synced copy checked by a test.
+- **E. New dependencies.** `@meshsdk/core` 1.9.1 (exact), `tsx` (dev, script and test runner using `node:test`). Mesh stays
+  server-side where possible to keep the client bundle small.
+
+## Findings from the funding work (affect the whole team)
+
+- **Mesh's `BlockfrostProvider.fetchAddressUTxOs` swallows every error and returns `[]`** (`catch { return [] }`), so a bad key,
+  rate limit or outage looks like an empty wallet. Reads for balances and confirmations therefore use `scripts/cardano/blockfrost.ts`
+  (strict: only 404 means empty). When the real adapter (D6/D7) reads UTxOs it must not rely on that Mesh method either.
+- **`app/tsconfig.json` target raised ES2017 -> ES2020** so BigInt literals (`15n`) typecheck; the guide requires BigInt for
+  lovelace and quantities, and `next build` typechecks `src/`. Whole-project `tsc` is clean. Tell Fikry (shared file).
+- **`.env.local` location:** Next.js reads `app/.env.local`; the scripts read that and the repo-root `.env.local`. Keep the key in
+  `app/.env.local` so scripts and the app share it.
+- Stale `tsconfig.tsbuildinfo` can replay old type errors after a config change; delete it if `tsc` disagrees with the config.
+- **Mesh silently falls back to built-in (mainnet) cost models** if fetching them fails, which gives a script-data-hash mismatch at submit. D3 fetches `cost_models_raw` itself (strict) and passes it to the builder. Do the same in D4.
+- **Mesh `txIn(...)` needs a 5th argument (`scriptSize`, 0)** when amount/address are supplied, otherwise it demands a fetcher. And it does not pass fully-specified inputs to the evaluator, so offline evaluation must be given every UTxO (done in the tests).
+- **`@meshsdk/core-cst` is now a direct dependency** (pinned 1.9.1, same as `@meshsdk/core`): used for datum CBOR, tx inspection, and the offline evaluator in tests. Run `npm install` after pulling.
+
+## Prioritised plan
+
+1. D2 finish: fund the wallets (`cardano:fund`), then confirm the manifest matches (`cardano:derive -- --dev`).
+2. D3: code done; run the runbook below. Exit: confirmed tx hash + `cardano:verify` VERIFIED.
+3. D4: generic `advance` with required signer, same script, continuing output. Exit: 4 confirmed hashes.
+4. D5: negative tests via evaluation (wrong role, skip stage, edit origin, double input, stale utxo).
+5. D6: Blockfrost current-state + history, DTO matching `LotWithHistory`.
+6. D7: `cardano.ts`, server routes, Lace connect, `NEXT_PUBLIC_DATA_SOURCE=chain`.
+7. D8, then D9 only if approved, then D10.
+
+## Commands
+
+```bash
+# contracts (needs Aiken v1.1.24)
+cd contracts/cardano && aiken check && aiken build
+# app side (Node 22+)
+cd app && npm install
+npm run cardano:wallets                   # one time: writes ../.secrets/dev-wallets.json (git-ignored)
+npm run cardano:derive -- --dev           # writes ../deployments/preprod-dev.json (public)
+npm run cardano:balances                  # read-only: tADA per dev wallet (public addresses only)
+npm run cardano:fund -- --dry-run         # show the plan, sign nothing
+npm run cardano:fund                      # plan, confirm by typing "fund", submit, wait, verify
+npm run cardano:prepare -- --role estate --dry-run   # shape the estate wallet (separate collateral UTxO)
+npm run cardano:prepare -- --role estate
+npm run cardano:mint -- --dry-run         # build + evaluate on the real chain, sign nothing
+npm run cardano:mint                      # confirm by typing "mint"; signs, submits, waits, verifies
+npm run cardano:mint -- --recover         # after a timeout/crash: finish or inspect, never mints anew
+npm run cardano:verify -- --latest        # read-only on-chain check of the newest mint
+npm run cardano:prepare -- --role all --dry-run      # four checkpoint roles (15 tADA each) -> 5 tADA collateral + the rest
+npm run cardano:prepare -- --role all
+npm run cardano:advance -- --lot <name> --role factory --dry-run   # build + evaluate on the real chain, sign nothing
+npm run cardano:advance -- --lot <name> --role factory --note "CTC, 1180 kg"        # type "advance" to confirm
+npm run cardano:advance -- --lot <name> --role broker --note "Lot 42"
+npm run cardano:advance -- --lot <name> --role auctioneer --winner buyer-7 --price 1450 --auction-id auction-1   # demo-manual
+npm run cardano:advance -- --lot <name> --role exporter --note "HAM, container 7"
+npm run cardano:advance -- --recover [--lot <name>] [--resubmit]   # after a timeout/crash; never advances anew
+npm run cardano:verify -- --lot <name>    # read-only: current state + the whole journey, every tx checked
+npm run test:cardano                      # 233 tests
+```
+
+### Advance flags
+`--lot <64-hex>` `--role <factory|broker|auctioneer|exporter>` `--note` `--winner --price <whole LKR> --auction-id` (Sold only; all three) `--dry-run` `--yes` `--timeout <sec>` (360) `--recover` `--resubmit`.
+Exit codes: 0 recorded and verified, 1 nothing new submitted (error, declined, blocked, wrong role), 2 submitted but not confirmed/verified (run `--recover`, do not advance that lot again).
+
+### Mint flags
+`--region` (Nuwara Eliya) `--grade` (BOPF) `--weight <kg>` (1200) `--harvest-date YYYY-MM-DD` (today, UTC) `--note` `--dry-run` `--yes` `--timeout <sec>` (360) `--recover` `--resubmit`.
+Exit codes: 0 minted and verified, 1 nothing new submitted, 2 submitted but not confirmed/verified (run `--recover`, do not mint again).
+
+### Funding rules (`cardano:fund`)
+- Unfunded = below 10 tADA, or no pure-ADA UTxO of at least 5 tADA (collateral). Each gets 15 tADA.
+- A donor keeps at least 20 tADA after paying (covers the estate mint output, collateral, fees) plus a 0.5 tADA fee buffer.
+- Recipients come only from `.secrets/dev-wallets.json`; there is no `--to`. One batched tx per donor.
+- Flags: `--amount`, `--min`, `--reserve` (tADA), `--timeout <sec>`, `--yes`, `--ignore-pending`.
+- Submitted hashes are saved in `.secrets/funding-pending.json`; a re-run waits for them instead of planning again.
+- Exit codes: 0 verified, 1 nothing submitted, 2 submitted but not fully verified (do not resend).
+
+## Evidence log (fill with real Preprod results only)
+
+| Checkpoint | Asset ID | Wallet role | Tx hash | Output idx | Status | Explorer |
+|---|---|---|---|---|---|---|
+| Harvested | `78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c7333883bd148945d80b46c57c3c7e31f9bad9ca4193eee13c51d8addc433157c80` | Estate | `cced36a2a42332eb6ffd6b5d40b288d196279e1c17f37abd7a39af97bf069331` | | VERIFIED (`cardano:verify`) | https://preprod.cardanoscan.io/transaction/cced36a2a42332eb6ffd6b5d40b288d196279e1c17f37abd7a39af97bf069331 |
+| Processed | `78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c7333883bd148945d80b46c57c3c7e31f9bad9ca4193eee13c51d8addc433157c80` | Factory | `3f5dae5a2ed53040ff49a0504ac3513151a60a3c390ca24e4e652ed568731220` | | VERIFIED (`cardano:verify` journey, 2 Dec 2026) | https://preprod.cardanoscan.io/transaction/3f5dae5a2ed53040ff49a0504ac3513151a60a3c390ca24e4e652ed568731220 |
+| Brokered | `78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c7333883bd148945d80b46c57c3c7e31f9bad9ca4193eee13c51d8addc433157c80` | Broker | `78b5cdcbd67f6e190bc770b8aa900a0d6fb9c8e1308552b2e46ed582d4c54633` | | VERIFIED (`cardano:verify` journey, 2 Dec 2026) | https://preprod.cardanoscan.io/transaction/78b5cdcbd67f6e190bc770b8aa900a0d6fb9c8e1308552b2e46ed582d4c54633 |
+| Sold | `78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c7333883bd148945d80b46c57c3c7e31f9bad9ca4193eee13c51d8addc433157c80` | Auctioneer | `d377eb0302a588e21ce8b7551c3bed4b61d7b438f0f79744daa5b46b56de716f` | | VERIFIED (`cardano:verify` journey, 2 Dec 2026) | https://preprod.cardanoscan.io/transaction/d377eb0302a588e21ce8b7551c3bed4b61d7b438f0f79744daa5b46b56de716f |
+| Exported | `78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c7333883bd148945d80b46c57c3c7e31f9bad9ca4193eee13c51d8addc433157c80` | Exporter | `a882a0c302f5449fc16fc448e29c265dcd1c720af13c694550b69abe1057ad7b` | | VERIFIED (`cardano:verify` journey, 2 Dec 2026) | https://preprod.cardanoscan.io/transaction/a882a0c302f5449fc16fc448e29c265dcd1c720af13c694550b69abe1057ad7b |
+
+Source commit: `483c638` + uncommitted D3/D4 work | Policy ID: `78f6ddcdf896e477da710cdb76f8ef6600c8b2b86a47d694bda39c73` / script address: `addr_test1wpu0dhwdlztwga76wyxdkahcaanqpj9jhp4y0455hk3ecuck8pzra` | Wrong-role evidence: CLI refusal on the real chain (`--role broker` on a Harvested lot: "only the factory can sign"), no tx; validator refusals are offline (D4 tests), on-chain negative proof is D5 | Wrong-order evidence: offline only (skipped/backwards stages refused by the real validator); D5 | Auction source: demo-manual (Sold checkpoint typed by hand: buyer-7, 1450 LKR, auction-1)
+
+Output index column left blank: `cardano:verify` does not print it. Full journey (mint + 4 checkpoints) printed VERIFIED with every per-step check PASS.

@@ -218,6 +218,15 @@ fn mint_tx(d: LotDatum, signer: ByteArray) -> Transaction {
   }
 }
 
+// ---- off-chain parity -------------------------------------------------
+
+/// Pins the NFT-name formula to the value that app/src/lib/cardano/lotName.ts
+/// computes for the same seed. If either side changes its CBOR encoding,
+/// this fails, because off-chain code would mint under the wrong name.
+test lot_name_matches_offchain_fixture() {
+  lot_name_from_seed(seed_ref()) == #"2a43923f8b3f6029267ab794cbecbc510b6f862c80ce3bbb7f81085fbca0ad7f"
+}
+
 // ---- mint -------------------------------------------------------------
 
 test estate_can_create_lot() {
