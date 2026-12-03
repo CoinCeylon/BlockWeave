@@ -61,7 +61,7 @@ v1 today: 146 bytes, about 2.35 ADA. "Typical" uses the spec's demo values; "wor
 
 Written on `a/schema-v2`: `contracts/cardano/lib/teatrail/types.ak` (the v2 datum), `rules.ak` (the rules in section 3), `validators/lot_tracker.ak` (mint and spend), `fixtures.ak`, and two test files (`rules_test.ak`, `rules_fields_test.ak`). The v2 blueprint is `contracts/cardano/plutus.v2.json`. `plutus.json` is still v1, so the v1 tooling and its 317 offline tests are untouched; at the cutover step the new blueprint replaces it. Run Aiken on this machine with `npm run aiken:wsl -- check|fmt|build` (needs `AIKEN_WSL_BIN`, see `app/scripts/cardano/aiken-wsl.ts`).
 
-**Result.** Aiken v1.1.24: 101 checks, 0 errors, 0 warnings. The tests drive the real validator handlers through the whole mint-to-export journey, and add one test per rule, each changing exactly one thing from a passing lot.
+**Result.** Aiken v1.1.24: 109 checks, 0 errors, 0 warnings (101 rule and journey checks, plus 8 parity checks added with the TypeScript codec: seven pinned-CBOR tests and one Midnight and bulk-export journey). The tests drive the real validator handlers through the whole mint-to-export journey, and add one test per rule, each changing exactly one thing from a passing lot.
 
 **Mutation check.** A passing test does not prove a rule is tested, so each single-line rule in `rules.ak` was disabled in turn (106 variants) and the suite re-run. The first sweep left 17 variants alive (rules no test exercised). Two were redundant, implied by other rules (positive received weight, and rejected not above received), and were removed. The other 15 got targeted tests (8 new tests, 93 to 101 checks) and were re-swept: every one is now caught. Not covered by this method: the multi-line rules (for example the total-sale equality) and the validator handlers' own expects; those are covered by the journey and handler tests.
 
@@ -72,3 +72,17 @@ Written on `a/schema-v2`: `contracts/cardano/lib/teatrail/types.ak` (the v2 datu
 **Judgement calls the team must confirm** (the spec is silent or only proposes them): dates are compared as UTC days (the spec asks for an agreed Sri Lanka business-date zone); the broker's package count must equal the factory's; the factory must receive exactly the weight the estate declared; `intended_factory_id` and `winner_id` are descriptive strings, not tied to key hashes on chain, so the validator does not check that the intended factory processed the lot or that the winner is the exporter.
 
 **Not done:** the TypeScript side (codec, builders, digests and payload store, forms, deployment manifest, on-chain proof) and the cutover of `plutus.json`.
+
+## 7. TypeScript codec (3 Dec 2026)
+
+`app/src/lib/cardano/v2/types.ts` and `codecs.ts` (v1 code is untouched; v2 lives beside it). All integers are `bigint`, because a sale total can exceed 2^53. The encoder and decoder are driven by one table per group in on-chain order, so a field cannot be encoded in one place and decoded in another.
+
+**Parity with Aiken, the decisive check.** Aiken serialised its own seven fixture datums (Harvested, Processed, Brokered, Sold, Sold with a Midnight sale, Exported, Exported with bulk packaging). Those bytes are pinned in `contracts/cardano/lib/teatrail/parity_test.ak` (Aiken fails if its serialisation ever changes) and in `app/tests/cardano/fixtures/aiken-v2-datums.json`. The TypeScript tests decode Aiken's bytes to the same fields as the TypeScript fixtures, re-encode those fields to the exact same bytes, and check that the two pinned copies agree. The sizes also match the earlier benchmark exactly (264, 413, 522, 644, 840 bytes).
+
+**Also covered** (`app/tests/cardano/codecsV2.test.ts`, 35 tests): day numbers and real calendar dates only; grams; the half-up sale total with the same cases as the Aiken tests; a round trip at the 10^15 caps with a 10^27 sale total; strict decoding (a v1 datum, a wrong version, bad constructors, wrong field counts, wrong types, invalid UTF-8 are all refused); and 46 ways a single datum can be malformed, each reported. The codec was also broken on purpose in four places (swapped fields, swapped enum order, no rounding, an oversized-text rule) and the tests caught each.
+
+**What a codec checks and does not.** `datumV2Problems` mirrors the contract rules that need only one group (text bounds, hash lengths, which groups exist at which stage, digest count, within-group quantities and the sale total). Rules that compare groups (received equals declared, broker receipt equals dispatch, export equals sold, chronology across stages) belong to the transition builder, which is the next step. Decoding judges shape, not values: the chain is the authority.
+
+**Slightly stricter than the contract, on purpose:** NFC-normalised text and no control characters (the spec asks for it), and an uppercase two-letter ISO country code.
+
+**Still not done:** the transition builders and their safety checks, canonical JSON and the digests with the payload store, the forms, a new deployment manifest, and a real on-chain proof.

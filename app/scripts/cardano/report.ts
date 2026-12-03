@@ -22,6 +22,7 @@ const WHAT: Record<string, string> = {
   "chainTx": "Wallet transactions: prepare, witness merge, submit token, role from wallet, whole journey through the server API",
   "chainWrite": "Browser write flow with fakes: decline, refusal, expiry, slow block, resume after reload",
   "codecs": "Datum and redeemer encodings, limits, round trips",
+  "codecsV2": "Schema v2 codec (branch a/schema-v2): decodes Aiken own CBOR of the v2 fixtures, byte-identical encoding, caps, strict decoding, well-formedness",
   "fundRunner": "Dev-wallet funding orchestration and its failure paths",
   "funding": "Funding plan rules (who is unfunded, donor reserve)",
   "fundingTx": "Funding transaction builder and its safety re-read",

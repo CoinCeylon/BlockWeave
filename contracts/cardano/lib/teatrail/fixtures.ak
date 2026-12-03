@@ -5,7 +5,7 @@
 use aiken/collection/list
 use teatrail/types.{
   Brokerage, Brokered, Bulk, DemoManual, Export, Exported, Harvested, LotDatum,
-  Origin, Processed, Processing, Registry, RetailPackets, Sale, Sold,
+  Midnight, Origin, Processed, Processing, Registry, RetailPackets, Sale, Sold,
 }
 
 pub const estate_key: ByteArray =
@@ -203,4 +203,28 @@ pub fn exported() -> LotDatum {
 /// A packaging type other than the default, to prove the enum round-trips in tests.
 pub fn bulk_export() -> Export {
   Export { ..export(), packaging_type: Bulk }
+}
+
+/// Sold with a Midnight result (both references present).
+pub fn midnight_sold() -> LotDatum {
+  LotDatum {
+    ..sold(),
+    sale: Some(
+      Sale {
+        ..sale(),
+        source: Midnight,
+        midnight_auction_id: Some("MN-AUCTION-1"),
+        midnight_result_ref: Some("MN-RESULT-1"),
+      },
+    ),
+  }
+}
+
+/// Exported after a Midnight sale, with bulk packaging.
+pub fn bulk_exported() -> LotDatum {
+  LotDatum {
+    ..exported(),
+    sale: midnight_sold().sale,
+    export: Some(bulk_export()),
+  }
 }

@@ -970,3 +970,10 @@ test the_lot_name_cannot_change_at_a_checkpoint() {
     factory_key,
   )
 }
+
+test a_midnight_sale_and_a_bulk_export_pass_the_whole_validator_rules() {
+  and {
+    go(fixtures.brokered(), fixtures.midnight_sold(), auction_key),
+    go(fixtures.midnight_sold(), fixtures.bulk_exported(), exporter_key),
+  }
+}
