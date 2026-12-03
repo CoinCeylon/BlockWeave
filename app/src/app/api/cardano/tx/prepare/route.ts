@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     if (body.kind === "advance") {
       const a = body.advance;
       if (!a || typeof a !== "object") throw new TxRequestError("Missing the checkpoint details.");
-      return Response.json(await prepareAdvance(s.tx.reader, s.tx.ctx, { address: body.address, lotName: body.lotName, advance: { note: a.note, sale: a.sale ?? undefined } }));
+      return Response.json(await prepareAdvance(s.tx.reader, s.tx.ctx, { address: body.address, lotName: body.lotName, advance: { note: a.note, sale: a.sale ?? undefined, saleSource: a.saleSource } }));
     }
     throw new TxRequestError('kind must be "mint" or "advance".');
   } catch (e) {

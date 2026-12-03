@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getSource } from "@/lib/data";
+import { getSource, isChainMode } from "@/lib/data";
+import { auctionConnected } from "@/lib/data/auction";
+import { HandoffError, MANUAL_PREFIX, manualSale, saleFromAuction } from "@/lib/cardano/saleHandoff";
 import { nameOf } from "@/lib/data/mock";
 import type { AuctionState } from "@/lib/types";
 import { useLots } from "@/lib/useLots";
-import { useParty } from "@/lib/useParty";
+import { useParty, useWriteGate } from "@/lib/useParty";
 
 const lkr = (n: number) => `LKR ${n.toLocaleString()}/kg`;
 
@@ -22,6 +24,10 @@ export default function AuctionPage() {
   const [bid, setBid] = useState(1200);
   const [start, setStart] = useState(2000);
   const [step, setStep] = useState(100);
+  const [manual, setManual] = useState({ winner: "", price: 1450, ref: `${new Date().toISOString().slice(0, 10)}-1` });
+  const gate = useWriteGate("auctioneer");
+  const chain = isChainMode();
+  const noMidnight = chain && !auctionConnected();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -126,7 +132,7 @@ export default function AuctionPage() {
               Actions for {party.name}
             </h2>
 
-            {isAuctioneer && lot?.stage === "Brokered" && (!auction || auction.phase === "CLOSED") && !(auction?.winner) && (
+            {isAuctioneer && !noMidnight && lot?.stage === "Brokered" && (!auction || auction.phase === "CLOSED") && !(auction?.winner) && (
               <div className="space-y-2">
                 <label className="label">Reserve price (LKR/kg)</label>
                 <input className="input" type="number" value={reserve} onChange={(e) => setReserve(+e.target.value)} />
@@ -175,15 +181,45 @@ export default function AuctionPage() {
             )}
 
             {isAuctioneer && auction?.phase === "CLOSED" && auction.winner && lot?.stage === "Brokered" && (
-              <button className="btn w-full" disabled={busy}
+              <button className="btn w-full"
                 onClick={() =>
-                  run("Sold checkpoint written to the Cardano passport.", () =>
-                    src.advanceLot(party, lot.lotName,
+                  run("Sold checkpoint written to the Cardano passport.", async () => {
+                    const sale = saleFromAuction(auction, lot); // refuses anything that is not a finished sale of THIS lot
+                    return src.advanceLot(party, lot.lotName,
                       `Sealed-bid auction closed. Winner ${nameOf(auction.winner!)} at ${lkr(auction.winningPriceLkr!)}`,
-                      { winner: auction.winner!, priceLkr: auction.winningPriceLkr!, auctionId: auction.auctionId }))
-                }>
+                      sale, { saleSource: "midnight" });
+                  })
+                } disabled={busy || !gate.ready}>
                 Write result to Cardano passport
               </button>
+            )}
+
+            {noMidnight && isAuctioneer && lot?.stage === "Brokered" && (
+              <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
+                <p className="text-sm font-medium text-amber-900">Midnight is not connected: record the sale by hand (demo)</p>
+                <p className="text-xs text-amber-900">
+                  Typed by hand and not verified against Midnight. It is written to the passport with the label{" "}
+                  <span className="mono">{MANUAL_PREFIX}</span> in the auction id, so nobody can mistake it for an auction result.
+                </p>
+                <label className="label">Winner</label>
+                <input className="input" value={manual.winner} placeholder="e.g. buyer-7" onChange={(e) => setManual({ ...manual, winner: e.target.value })} />
+                <label className="label">Price (LKR/kg)</label>
+                <input className="input" type="number" min={1} value={manual.price} onChange={(e) => setManual({ ...manual, price: +e.target.value })} />
+                <label className="label">Reference</label>
+                <input className="input" value={manual.ref} onChange={(e) => setManual({ ...manual, ref: e.target.value })} />
+                <button className="btn w-full" disabled={busy || !gate.ready}
+                  onClick={() =>
+                    run("Demo sale recorded on the Cardano passport.", async () => {
+                      let sale;
+                      try { sale = manualSale({ winner: manual.winner, priceLkr: manual.price, auctionId: manual.ref }); }
+                      catch (e) { throw e instanceof HandoffError ? new Error(`Cannot record this sale: ${e.reasons.join("; ")}.`) : e; }
+                      return src.advanceLot(party, lot.lotName, `Demo sale (entered by hand): ${sale.winner} at ${lkr(sale.priceLkr)}`, sale, { saleSource: "demo-manual" });
+                    })
+                  }>
+                  Record demo sale with my wallet
+                </button>
+                {!gate.ready && <p className="text-xs text-muted">{gate.reason}</p>}
+              </div>
             )}
 
             {lot?.stage === "Sold" && (

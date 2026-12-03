@@ -71,7 +71,7 @@ test("advance: waits until the lot shows the NEW stage (the chain reader can lag
   const h = harness({ prepare: prepared({ kind: "advance", toStage: "Processed" }), lots: [lotAt("Harvested"), lotAt("Harvested"), lotAt("Processed")] });
   const lot = await advanceWithWallet(h.deps, party, LOT, "CTC");
   assert.equal(lot.stage, "Processed");
-  assert.deepEqual(h.posts[0].body, { kind: "advance", lotName: LOT, advance: { note: "CTC", sale: undefined }, address: "00aabb" });
+  assert.deepEqual(h.posts[0].body, { kind: "advance", lotName: LOT, advance: { note: "CTC", sale: undefined, saleSource: undefined }, address: "00aabb" });
 });
 
 test("a declined signature stops everything: nothing is submitted, nothing is left pending", async () => {

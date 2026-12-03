@@ -20,7 +20,8 @@ export interface TeaTrailSource {
   listLots(): Promise<LotWithHistory[]>;
   getLot(lotName: string): Promise<LotWithHistory | null>;
   createLot(signer: Party, input: NewLotInput): Promise<LotWithHistory>;
-  advanceLot(signer: Party, lotName: string, note: string, sale?: Sale): Promise<LotWithHistory>;
+  /** `opts.saleSource` only matters in chain mode, for the Sold step: where the sale came from (default demo-manual). */
+  advanceLot(signer: Party, lotName: string, note: string, sale?: Sale, opts?: { saleSource?: "midnight" | "demo-manual" }): Promise<LotWithHistory>;
 
   // Midnight auction
   getAuction(lotName: string): Promise<AuctionState | null>;

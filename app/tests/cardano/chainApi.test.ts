@@ -231,7 +231,7 @@ test("nothing holds a key: no seed phrase or key loading anywhere in the write p
   ];
   for (const f of writePath) assert.ok(!/mnemonic|MeshWallet|loadMnemonic|privateKey|signingKey|\.secrets|dev-wallets/i.test(strip(f)), `${f} must not touch keys`);
   // these run in the browser: no Mesh/cardano libraries (the contract and evaluator stay on the server) and no Blockfrost key
-  for (const f of ["src/lib/cardano/chainWrite.ts", "src/lib/cardano/browserWallet.ts", "src/lib/useWallet.tsx", "src/lib/data/cardano.ts", "src/lib/txProgress.ts"]) {
+  for (const f of ["src/lib/cardano/chainWrite.ts", "src/lib/cardano/browserWallet.ts", "src/lib/useWallet.tsx", "src/lib/data/cardano.ts", "src/lib/data/auction.ts", "src/lib/cardano/saleHandoff.ts", "src/lib/txProgress.ts"]) {
     const src = strip(f);
     assert.ok(!/from "@meshsdk|node:crypto|node:fs|BLOCKFROST|process\.env/.test(src), `${f} runs in the browser and must not import server code or secrets`);
   }

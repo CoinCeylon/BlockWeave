@@ -7,6 +7,7 @@ import type { LotWithHistory, Party, Sale, Stage } from "../types";
 import type { NewLotInput } from "../data";
 import type { PreparedTx, TxStatus } from "./chainTx";
 import type { PendingTx, TxProgressState } from "../txProgress";
+import type { SaleSource } from "./saleHandoff";
 
 export type WriteDeps = {
   /** the address the wallet uses right now (hex, CIP-30) */
@@ -93,8 +94,8 @@ export function mintWithWallet(d: WriteDeps, _signer: Party, input: NewLotInput)
   return run(d, { kind: "mint", lot: input }, () => true);
 }
 
-export function advanceWithWallet(d: WriteDeps, _signer: Party, lotName: string, note: string, sale?: Sale): Promise<LotWithHistory> {
-  return run(d, { kind: "advance", lotName, advance: { note, sale } }, (l, p) => l.stage === (p.toStage as Stage));
+export function advanceWithWallet(d: WriteDeps, _signer: Party, lotName: string, note: string, sale?: Sale, saleSource?: SaleSource): Promise<LotWithHistory> {
+  return run(d, { kind: "advance", lotName, advance: { note, sale, saleSource } }, (l, p) => l.stage === (p.toStage as Stage));
 }
 
 /**

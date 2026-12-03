@@ -6,12 +6,13 @@
 //   npm run cardano:advance -- --lot <64-hex> --role auctioneer --winner buyer-7 --price 1450 --auction-id a1
 //   npm run cardano:advance -- --lot <64-hex> --role exporter --note "HAM, container 7"
 //   npm run cardano:advance -- --recover [--lot <64-hex>] [--resubmit]     finish / inspect an earlier attempt
-// Flags: --lot --role --note --winner --price --auction-id (Sold only; recorded as demo-manual until the
-//        Midnight handoff exists)  --dry-run  --yes  --timeout <sec> (360)  --recover  --resubmit
+// Flags: --lot --role --note --winner --price --auction-id (Sold only; typed by hand, so the auction id is stored on chain
+//        as "demo-manual:<id>" until the Midnight handoff exists)  --dry-run  --yes  --timeout <sec> (360)  --recover  --resubmit
 import readline from "node:readline/promises";
 import { MeshWallet, resolveTxHash } from "@meshsdk/core";
 import { buildAdvanceTx, CHECKPOINT_ROLES, type AdvanceInput, type CheckpointRole } from "../../src/lib/cardano/advanceTx";
 import { ROLES } from "../../src/lib/cardano/script";
+import { manualSale } from "../../src/lib/cardano/saleHandoff";
 import { getProvider, getReader, loadAddresses, loadEnv, loadMnemonic, redact } from "./chain";
 import { assertRoleAddress, loadDeployment } from "./context";
 import { verifyAdvance } from "./advanceVerify";
@@ -40,7 +41,7 @@ async function main() {
   if (anySale) {
     if (winner === undefined || auctionId === undefined || priceArg === undefined) throw new Error("a sale needs all of --winner, --price and --auction-id");
     if (!/^\d+$/.test(priceArg)) throw new Error("--price must be a whole number of LKR");
-    advance = { ...advance, sale: { winner, priceLkr: Number(priceArg), auctionId } };
+    advance = { ...advance, sale: manualSale({ winner, priceLkr: Number(priceArg), auctionId }) }; // labelled "demo-manual:" on chain
   }
 
   const dep = loadDeployment();

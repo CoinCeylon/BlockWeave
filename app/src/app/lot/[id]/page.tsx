@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { StageBadge, StageBar, Timeline } from "@/components/Journey";
 import { getSource } from "@/lib/data";
+import { isManualSale, MANUAL_PREFIX } from "@/lib/cardano/saleHandoff";
 import type { LotWithHistory } from "@/lib/types";
 
 export default function LotPage() {
@@ -46,7 +47,13 @@ export default function LotPage() {
           </div>
           <StageBar stage={lot.stage} />
         </div>
-        {lot.sale && (
+        {lot.sale && isManualSale(lot.sale) && (
+          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <b>Demo sale, entered by hand.</b> Recorded at LKR {lot.sale.priceLkr.toLocaleString()}/kg to {lot.sale.winner} (reference{" "}
+            {lot.sale.auctionId.slice(MANUAL_PREFIX.length)}). This is not the result of a sealed-bid auction.
+          </div>
+        )}
+        {lot.sale && !isManualSale(lot.sale) && (
           <div className="rounded-lg bg-leaf-soft p-3 text-sm text-leaf">
             Sold by sealed-bid auction <b>{lot.sale.auctionId}</b> at LKR {lot.sale.priceLkr.toLocaleString()}/kg.
             Losing bids were never revealed.

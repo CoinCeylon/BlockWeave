@@ -23,7 +23,8 @@ import { assessPrep, CHECKPOINT_PREP, ESTATE_PREP, type PrepPolicy } from "./utx
 import { TxRequestError } from "./chainApi";
 import type { StrictBlockfrost } from "./blockfrost";
 import type { NewLotInput } from "../data";
-import type { Stage } from "../types";
+import type { Sale, Stage } from "../types";
+import { HandoffError, manualSale, saleProblems, type SaleSource, type SaleVerifier } from "./saleHandoff";
 
 export { TxRequestError };
 
@@ -37,6 +38,11 @@ export type TxContext = {
   evaluator: IEvaluator;
   /** server-only secret that keys the submit token (never sent to the browser) */
   secret: string;
+  /**
+   * Confirms a sale against the Midnight ledger (Person B's module). Absent today: without it only
+   * demo-manual sales (labelled on chain) are accepted, never an unverified "midnight" one.
+   */
+  saleVerifier?: SaleVerifier;
 };
 
 export type PreparedTx = {
@@ -52,6 +58,8 @@ export type PreparedTx = {
   toStage: Stage;
   feeLovelace: string;
   lockedLovelace: string;
+  /** for a Sold checkpoint: where the sale came from (labelled on chain when demo-manual) */
+  saleSource?: SaleSource;
   /** what the user is about to sign, in words */
   summary: string[];
 };
@@ -141,7 +149,7 @@ export async function prepareMint(reader: TxReader, ctx: TxContext, req: { addre
   };
 }
 
-export async function prepareAdvance(reader: TxReader, ctx: TxContext, req: { address: unknown; lotName: unknown; advance: AdvanceInput }, nowMs = Date.now()): Promise<PreparedTx> {
+export async function prepareAdvance(reader: TxReader, ctx: TxContext, req: { address: unknown; lotName: unknown; advance: AdvanceInput & { saleSource?: SaleSource } }, nowMs = Date.now()): Promise<PreparedTx> {
   const w = identify(req.address, ctx.roleKeys);
   if (typeof req.lotName !== "string" || !HEX64.test(req.lotName)) throw new TxRequestError("A lot name is 64 lowercase hex characters.");
 
@@ -158,6 +166,30 @@ export async function prepareAdvance(reader: TxReader, ctx: TxContext, req: { ad
     throw new TxRequestError(`Moving ${current.datum.stage} → ${to} must be signed by the ${needed}. ${w.role ? `This wallet is the ${w.role}.` : "This wallet is not a registered role."}`, 409);
   const role = needed as CheckpointRole;
 
+  // Sold: decide where the sale comes from BEFORE building, so an unverified sale can never look verified
+  let advance: AdvanceInput = { note: req.advance.note, sale: req.advance.sale };
+  let saleSource: SaleSource | undefined;
+  if (to === "Sold") {
+    const sale = req.advance.sale;
+    if (!sale || typeof sale !== "object") throw new TxRequestError("The Sold step needs a sale: winner, price and auction id.", 400);
+    saleSource = req.advance.saleSource === "midnight" ? "midnight" : "demo-manual";
+    if (saleSource === "midnight") {
+      if (!ctx.saleVerifier) throw new TxRequestError("The Midnight auction is not connected to this server, so a Midnight result cannot be verified. Use the manual (demo) sale instead.", 409);
+      const bad = saleProblems(sale as Sale);
+      if (bad.length) throw new TxRequestError(`The sale cannot be recorded: ${bad.join("; ")}.`, 422);
+      let v;
+      try { v = await ctx.saleVerifier(sale as Sale, req.lotName); } catch { throw new TxRequestError("The Midnight ledger could not be reached to verify the sale. Nothing was built.", 409); }
+      if (!v.ok) throw new TxRequestError(`Midnight does not confirm this sale: ${v.reason}`, 409);
+    } else {
+      try { advance = { note: req.advance.note, sale: manualSale(sale as Sale) }; } catch (e) {
+        if (e instanceof HandoffError) throw new TxRequestError(`The sale cannot be recorded: ${e.reasons.join("; ")}.`, 422);
+        throw e;
+      }
+    }
+  } else if (req.advance.sale) {
+    throw new TxRequestError(`A sale can only be recorded at the Sold step, not when moving to ${to}.`, 422);
+  }
+
   const utxos = await reader.addressUtxos(w.address);
   const { collateral, spendable } = shape(utxos, CHECKPOINT_PREP, role);
   if (spendable.length === 0) throw new TxRequestError(`Your ${role} wallet has no pure-ADA UTxO to pay the fee.`, 409);
@@ -167,17 +199,19 @@ export async function prepareAdvance(reader: TxReader, ctx: TxContext, req: { ad
   try {
     built = await buildAdvanceTx({
       appliedCode: ctx.appliedCode, policyId: ctx.policyId, scriptAddress: ctx.scriptAddress, role, roleAddress: w.address, rolePkh: w.pkh,
-      lot, collateral, spendable, advance: req.advance, evaluator: ctx.evaluator, costModels, protocol: params, coinsPerUtxoByte: BigInt(params.coinsPerUtxoSize ?? 4310), nowMs,
+      lot, collateral, spendable, advance, evaluator: ctx.evaluator, costModels, protocol: params, coinsPerUtxoByte: BigInt(params.coinsPerUtxoSize ?? 4310), nowMs,
     });
   } catch (e) {
     throw new TxRequestError(`Could not build the checkpoint: ${(e as Error).message}`, 422);
   }
   return {
     kind: "advance", txHash: built.txHash, unsignedTx: built.unsignedTx, token: signToken(ctx.secret, built.txHash), role, lotName: built.lotName,
-    ttlSlot: built.ttlSlot, toStage: built.toStage, feeLovelace: built.fee.toString(), lockedLovelace: built.lockedLovelace.toString(),
+    ttlSlot: built.ttlSlot, toStage: built.toStage, saleSource, feeLovelace: built.fee.toString(), lockedLovelace: built.lockedLovelace.toString(),
     summary: [
       `Record checkpoint ${built.fromStage} → ${built.toStage} on lot ${built.lotName.slice(0, 12)}…, signed by the ${role}`,
       ...(built.datum.sale ? [`Sale recorded: ${built.datum.sale.winner}, LKR ${built.datum.sale.priceLkr}, auction ${built.datum.sale.auctionId}`] : []),
+      ...(saleSource === "demo-manual" ? ["DEMO-MANUAL sale: typed by hand, not verified against Midnight. The label is stored on chain."] : []),
+      ...(saleSource === "midnight" ? ["Verified against the Midnight ledger."] : []),
       ...(built.datum.note ? [`Note: "${built.datum.note}"`] : []),
       `Network fee ${fmtAda(built.fee)}`,
     ],

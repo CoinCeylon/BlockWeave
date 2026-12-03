@@ -182,7 +182,7 @@ test("advance: only the role the next stage requires can build the checkpoint", 
   await rejects(prepareAdvance(reader, ctx, { address: wallets.factory.addr, lotName: "ab".repeat(32), advance: { note: "" } }, NOW), 409, /No passport found/);
   await rejects(prepareAdvance(reader, ctx, { address: wallets.factory.addr, lotName: "not-hex", advance: { note: "" } }, NOW), 400, /64 lowercase hex/);
   // a sale cannot ride along on a non-Sold checkpoint
-  await rejects(prepareAdvance(reader, ctx, { address: wallets.factory.addr, lotName, advance: { note: "", sale: { winner: "w", priceLkr: 10, auctionId: "a" } } }, NOW), 422, /Could not build the checkpoint/);
+  await rejects(prepareAdvance(reader, ctx, { address: wallets.factory.addr, lotName, advance: { note: "", sale: { winner: "w", priceLkr: 10, auctionId: "a" } } }, NOW), 422, /only be recorded at the Sold step/);
 });
 
 test("advance: a lot UTxO with a broken datum is reported, not built", async () => {
