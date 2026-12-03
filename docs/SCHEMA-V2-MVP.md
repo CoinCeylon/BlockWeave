@@ -46,7 +46,7 @@ State: exact groups per stage, nothing later filled early, everything earlier pr
 
 v1 today: 146 bytes, about 2.35 ADA. "Typical" uses the spec's demo values; "worst case" fills every text field to the 96-byte cap and every number to its 10^15 cap. Even the worst case is about 21% of the 16 KiB transaction limit for the datum alone. **Reading:** the datum size is not the blocker. The funding rules are: a worst-case Exported output locks about 20 tADA, so the dev wallets (15 tADA each) and the mint seed minimum (10 tADA) need re-checking if long values are allowed.
 
-**Measured since (section 6):** script execution cost and the compiled script size. **Still not measured:** the total size of a built transaction and its fee, which need the off-chain builders for v2.
+**Measured since:** script execution cost and compiled script size (section 6), and the size and fee of real built transactions (section 8).
 
 ## 5. Open decisions (need an owner before contract work)
 
@@ -67,7 +67,7 @@ Written on `a/schema-v2`: `contracts/cardano/lib/teatrail/types.ak` (the v2 datu
 
 **Execution cost** (the Aiken test harness, so a lower bound; the real on-chain figure adds script-context decoding): a mint is about 0.34 M memory units and 117 M CPU steps; a checkpoint is about 0.73 M and 249 M, against the Preprod per-transaction limits of 14 M and 10 G (roughly 5% and 2.5%).
 
-**Script size.** The compiled v2 validator is 5,993 bytes against 2,361 for v1. A checkpoint transaction carries the script, so the worst case is about 6.0 KB script plus up to 3.5 KB datum plus inputs and signatures. I estimate roughly 10 to 11 KB of the 16 KiB limit. That is an estimate, not a measurement of a built transaction.
+**Script size.** The compiled v2 validator is 5,993 bytes against 2,361 for v1. A checkpoint transaction carries the script, so the worst case is about 6.0 KB script plus up to 3.5 KB datum plus inputs and signatures. My first estimate was 10 to 11 KB; building real transactions (section 8) measured 7.0 to 7.5 KB, so the estimate was too high.
 
 **Judgement calls the team must confirm** (the spec is silent or only proposes them): dates are compared as UTC days (the spec asks for an agreed Sri Lanka business-date zone); the broker's package count must equal the factory's; the factory must receive exactly the weight the estate declared; `intended_factory_id` and `winner_id` are descriptive strings, not tied to key hashes on chain, so the validator does not check that the intended factory processed the lot or that the winner is the exporter.
 
@@ -86,3 +86,27 @@ Written on `a/schema-v2`: `contracts/cardano/lib/teatrail/types.ak` (the v2 datu
 **Slightly stricter than the contract, on purpose:** NFC-normalised text and no control characters (the spec asks for it), and an uppercase two-letter ISO country code.
 
 **Still not done:** the transition builders and their safety checks, canonical JSON and the digests with the payload store, the forms, a new deployment manifest, and a real on-chain proof.
+
+## 8. Transaction builders (3 Dec 2026)
+
+`app/src/lib/cardano/v2/`: `rules.ts` (the contract's rules in TypeScript), `mintTx.ts`, `advanceTx.ts`. They follow the v1 builders: pure with respect to the network, built against the real compiled validator, and the serialised transaction is re-read before anyone signs. A checkpoint takes the role's group plus the digest of its public envelope (the digest and its store are the next step); the builder derives the next stage, the holder, and the appended digest itself.
+
+**Rule mirror.** `transitionProblems` and `mintProblems` repeat `rules.ak` rule for rule, with a readable message each, so a bad checkpoint is refused in words before a wallet is asked to sign. `checkpointProblems` adds the spec's stricter per-datum checks (NFC text, control characters, ISO country code). The mirror covers the cross-group rules the codec could not: received equals declared, broker receipt equals dispatch, auction quantity is received minus sample, the whole lot sold, the sale total, export equals sold, and the chronology across stages.
+
+**Measured on real built transactions** (evaluated by the compiled v2 validator, default cost models, unsigned):
+
+| Transaction | Size (bytes) | Fee (lovelace) | ADA locked with the NFT |
+| --- | ---: | ---: | ---: |
+| Mint (Harvested) | 6,954 | 487,481 | 3.00 |
+| Checkpoint to Processed | 7,027 | 505,555 | 3.80 |
+| Checkpoint to Brokered | 7,136 | 510,600 | 4.40 |
+| Checkpoint to Sold | 7,258 | 518,671 | 5.10 |
+| Checkpoint to Exported | 7,454 | 530,591 | 6.10 |
+
+All are well under the 16 KiB transaction limit and the 1 ADA fee guard. Typical values only; a worst-case datum (every text field at 96 bytes) adds up to about 2.6 KB and locks up to about 20 tADA (section 4). The mint builder now requires the seed to cover what the NFT locks plus a 3 ADA allowance, because v2 locks more than v1.
+
+**Differential test, the decisive check.** The mirror is run against the REAL validator on 357 mutated datums, and they must agree on every one. The mutations are generated field by field from the datum itself (every number nudged up, down, to zero, to a huge value and to its negative; every text emptied, made 97 bytes, extended and shortened; every commitment emptied or the wrong length), plus every role signing and being recorded as holder, header and digest edits, groups missing, early, dropped or edited, and the Midnight and demo-manual source rules. Result: 318 checkpoint datums (the validator accepted 80 and refused 238) and 39 mint datums (accepted 12, refused 27): **0 disagreements**. To prove the test can fail, two rules were removed from the mirror in turn; it reported 7 and 5 disagreements.
+
+**Also covered** (`app/tests/cardano/buildersV2.test.ts`, 14 tests): the mint and all four checkpoints in order, a Midnight sale and a bulk export, wallet signing keeps the transaction id, builder refusals for every stage with the contract's reasons, and the safety re-read refusing a changed datum, TTL, locked ADA, NFT, signer, script address, wallet or a datum that breaks a rule.
+
+**Still not done:** canonical JSON and the digests with the payload store (the builders take the digest as input), the server routes and forms, a v2 deployment manifest, the evaluation-only negative proofs against the v2 script on Preprod, and a real Preprod mint and journey.
