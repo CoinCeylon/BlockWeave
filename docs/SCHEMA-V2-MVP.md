@@ -110,3 +110,28 @@ All are well under the 16 KiB transaction limit and the 1 ADA fee guard. Typical
 **Also covered** (`app/tests/cardano/buildersV2.test.ts`, 14 tests): the mint and all four checkpoints in order, a Midnight sale and a bulk export, wallet signing keeps the transaction id, builder refusals for every stage with the contract's reasons, and the safety re-read refusing a changed datum, TTL, locked ADA, NFT, signer, script address, wallet or a datum that breaks a rule.
 
 **Still not done:** canonical JSON and the digests with the payload store (the builders take the digest as input), the server routes and forms, a v2 deployment manifest, the evaluation-only negative proofs against the v2 script on Preprod, and a real Preprod mint and journey.
+
+## 9. Digests and the payload store (4 Dec 2026)
+
+`app/src/lib/cardano/v2/`: `canonical.ts`, `envelope.ts`, `payloadStore.ts`, `payloadStoreFile.ts`. The builders already took a digest as input; this step produces it.
+
+**What a digest is.** `SHA-256( "TeaTrail/checkpoint/v2\n" + canonical JSON of the checkpoint envelope )`. The envelope is the public record of one checkpoint: the asset, lot, role, participant, signer, previous stage and next stage, the declared event time, the declaration version "2.0", the stage's data, the evidence commitments, and the output it spends (or, for the mint, its seed). The transaction's own hash, output index and block time are never part of it, because they exist only after submission. The "TeaTrail/checkpoint/v2" prefix keeps a checkpoint digest from ever colliding with a hash of anything else.
+
+**Canonical JSON is RFC 8785**, implemented in one small dependency-free file (`canonical.ts`) and checked against the RFC's own worked examples: the section 3.2.4 example, the section 3.2.3 key-order example (UTF-16 code units, so an emoji sorts before U+FB33), and the number-serialisation vectors. Quantities travel as decimal strings, so nothing above 2^53 is ever serialised as a number. bigint, undefined, NaN, Infinity, Dates, Maps and lone surrogates are refused.
+
+**Wire form of the data.** The envelope's `data` is the stage's on-chain group in wire form: quantities as decimal strings, day numbers as YYYY-MM-DD, the sale instant as an ISO 8601 UTC time with milliseconds, and the implicit constants (`originCountry` LK, `currency` LKR, `priceBasis` per-kg) written out. Parsing back is strict: unknown, missing or mistyped fields, malformed numbers, impossible dates and wrong constants are refused. **MVP simplification:** `data` carries exactly the on-chain group and no extra optional fields, so the read side can compare the stored payload with the datum field for field. The digest still adds what the datum cannot hold (asset, role, signer, previous output or seed, event time, evidence commitments).
+
+**Verification** (`verifyCheckpointPayload`): the payload's digest is the one the datum recorded for that stage; it names the same asset, lot, stage and signer as the datum; its data equals the datum's group; and it names the output the transaction really spent (or the seed the mint consumed). The result is `verified`, `mismatch` (with every reason) or `unavailable` (the payload could not be fetched). A payload that does not match is never shown as verified, and a missing one is never hidden.
+
+**The store** is content addressed: keyed by the digest, so a wrong payload under a right key is detected on every read (not valid JSON, not in canonical form, does not hash to its key, not a valid envelope), and putting the true content over a corrupted entry is refused rather than silently repaired. Two implementations sit behind one interface: in memory (tests, caches) and a file-backed server store (one canonical JSON file per digest, atomic writes, the digest validated before it touches a path). **Open decision, still for the team:** where public payloads live in production (a database, IPFS or other). The file store is a demo default; swapping it changes one class. The restricted evidence store stays out of the MVP.
+
+**Order around a transaction:** store the payload first, then build and submit, so a confirmed checkpoint can never point at a digest nobody can open.
+
+**Verified.**
+- 29 tests: `canonicalV2.test.ts` (10) and `envelopeV2.test.ts` (19), plus an end-to-end test in `buildersV2.test.ts`: a mint and four checkpoints built against the real v2 validator, each carrying a real envelope digest, every payload stored first and then verified against the datum the chain recorded and the outputs actually spent.
+- The digest binds every field: each of about 24 to 40 leaves per envelope was changed in turn and the digest changed every time.
+- Pinned vectors (`tests/cardano/fixtures/envelope-v2-digests.json`) hold the canonical text and digest of five envelopes.
+- **Browser parity.** The exact canonicalizer and digest source was bundled and run in the in-app browser (Chromium, secure context): all five pinned canonical texts and digests are identical to Node, and so are the RFC's non-ASCII key order, string escaping and number examples.
+- Mutation checks: reversing the key sort, dropping the domain prefix, ignoring the signer, ignoring the previous output and not re-hashing on read were each caught.
+
+**Still not done:** the server routes (prepare, store, submit, status), the stage forms, a v2 deployment manifest, the negative proofs against the v2 script on Preprod, and a real Preprod mint and journey. Extra optional public fields beyond the on-chain group and the restricted evidence store are out of the MVP.

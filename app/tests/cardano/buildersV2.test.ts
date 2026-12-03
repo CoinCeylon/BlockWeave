@@ -23,6 +23,10 @@ import { decodeLotDatumV2, lotDatumV2Cbor, sameDatumV2 } from "../../src/lib/car
 import { MINT_V2_ALLOWANCE_LOVELACE, assertMintTxSafeV2, buildMintTxV2, type MintParamsV2 } from "../../src/lib/cardano/v2/mintTx";
 import { assertAdvanceTxSafeV2, buildAdvanceTxV2, nextDatumV2, readLotUtxoV2, type AdvanceInputV2, type AdvanceParamsV2, type BuiltAdvanceV2 } from "../../src/lib/cardano/v2/advanceTx";
 import { checkpointProblems, mintProblems, transitionProblems } from "../../src/lib/cardano/v2/rules";
+import { buildEnvelope, checkpointDigest, groupOf, verifyCheckpointPayload, type OutRef } from "../../src/lib/cardano/v2/envelope";
+import { MemoryPayloadStore } from "../../src/lib/cardano/v2/payloadStore";
+import { lotNameFromSeed } from "../../src/lib/cardano/lotName";
+import { STAGES } from "../../src/lib/types";
 import type { LotDatumV2 } from "../../src/lib/cardano/v2/types";
 import { bulkExported, DIGEST, exported as fxExported, harvested as fxHarvested, brokered as fxBrokered, processed as fxProcessed, sold as fxSold, midnightSold } from "./v2Fixtures";
 
@@ -488,4 +492,62 @@ test("DIFFERENTIAL (mint): the TypeScript mirror and the real validator agree on
   console.log(`differential (mint): ${cases.length} datums, validator accepted ${accepted}, refused ${refused}, disagreements ${disagreements.length}`);
   assert.deepEqual(disagreements, []);
   assert.ok(accepted >= 1 && refused >= 20, `accepted ${accepted}, refused ${refused}`);
+});
+
+// ====================================================================== 4. digests end to end
+
+test("digests end to end: mint and four checkpoints carry REAL envelope digests, and the stored payloads verify against what the chain recorded", async () => {
+  const store = new MemoryPayloadStore();
+  const seed = wallet(estate.addr, ada(9934));
+  const seedRef: OutRef = { txHash: seed.input.txHash, outputIndex: seed.input.outputIndex };
+  const lotName = lotNameFromSeed(seedRef);
+  const assetId = script.policyId + lotName;
+  const eventAt = (k: number) => new Date(Date.UTC(2026, 10, 25 + k, 8, 30)).toISOString();
+  const target: Record<string, LotDatumV2> = { Harvested: harvested(), Processed: processed(), Brokered: brokered(), Sold: sold(), Exported: exportedDatum() };
+
+  // 1. the mint: the envelope names the seed, is stored BEFORE the transaction is built, and its digest goes in the datum
+  const h = harvested();
+  const mintEnv = buildEnvelope({ stage: "Harvested", assetId, lotId: h.lotId, signerKeyHash: estate.pkh, eventAt: eventAt(0), group: h.origin, seedOutRef: seedRef });
+  const d0 = await store.put(mintEnv);
+  assert.equal(d0, await checkpointDigest(mintEnv));
+  const m = await buildMintTxV2(mintParams({ seed, lot: { lotId: h.lotId, origin: h.origin, digest: d0 } }));
+  assert.equal(m.lotName, lotName);
+  assert.deepEqual(m.datum.checkpointDigests, [d0]);
+  const mintOuts = arr((deserializeTx(m.unsignedTx).body() as any).outputs());
+  const mi = mintOuts.findIndex((o) => o.address().toBech32() === script.scriptAddress);
+  let lot: UTxO = known({
+    input: { txHash: m.txHash, outputIndex: mi },
+    output: { address: script.scriptAddress, amount: [{ unit: "lovelace", quantity: String(mintOuts[mi].amount().coin()) }, { unit: m.assetUnit, quantity: "1" }], plutusData: mintOuts[mi].datum().asInlineData().toCbor() },
+  });
+  const datums: LotDatumV2[] = [decodeLotDatumV2(lot.output.plutusData!)];
+  const spent: (OutRef | null)[] = [null];
+
+  // 2. each checkpoint: envelope naming the output it will spend, stored first, digest into the builder
+  const roleOf = ["factory", "broker", "auctioneer", "exporter"] as const;
+  for (let k = 1; k < 5; k++) {
+    const stage = STAGES[k];
+    const want = { ...target[stage], lotName };
+    const signer = roles()[roleOf[k - 1]];
+    const prev: OutRef = { txHash: lot.input.txHash, outputIndex: lot.input.outputIndex };
+    const env = buildEnvelope({ stage, assetId, lotId: h.lotId, signerKeyHash: signer.pkh, eventAt: eventAt(k), group: groupOf(want, stage)!, previousOutRef: prev });
+    const digest = await store.put(env);
+    const b = await buildAdvanceTxV2(advanceParams(roleOf[k - 1], lot, { ...groupInput(want), digest }));
+    assert.equal(b.datum.checkpointDigests[k], digest);
+    assert.equal(b.datum.checkpointDigests.length, k + 1);
+    spent.push(prev);
+    lot = continuingUtxo(b);
+    datums.push(decodeLotDatumV2(lot.output.plutusData!));
+  }
+
+  // 3. read side: for every checkpoint, fetch the payload by the digest the CHAIN recorded and verify it
+  for (let k = 0; k < 5; k++) {
+    const recorded = datums[k].checkpointDigests[k];
+    const env = await store.get(recorded);
+    const r = await verifyCheckpointPayload({ envelope: env, checkpointIndex: k, datumAfter: datums[k], policyId: script.policyId, previousOutRef: spent[k], ...(k === 0 ? { seedOutRef: seedRef } : {}) });
+    assert.deepEqual(r, { status: "verified", problems: [] }, STAGES[k]);
+  }
+  // 4. a payload nobody can open is reported as unavailable; a swapped payload as a mismatch
+  assert.equal((await verifyCheckpointPayload({ envelope: null, checkpointIndex: 2, datumAfter: datums[2], policyId: script.policyId, previousOutRef: spent[2] })).status, "unavailable");
+  const other = await store.get(datums[3].checkpointDigests[3]);
+  assert.equal((await verifyCheckpointPayload({ envelope: other, checkpointIndex: 2, datumAfter: datums[2], policyId: script.policyId, previousOutRef: spent[2] })).status, "mismatch");
 });
