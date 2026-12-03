@@ -17,7 +17,8 @@
     "cardano:advance": "tsx scripts/cardano/advance.ts",
     "cardano:negative": "tsx scripts/cardano/negative.ts",
     "cardano:lots": "tsx scripts/cardano/lots.ts",
-    "cardano:verify": "tsx scripts/cardano/verify-lot.ts"
+    "cardano:verify": "tsx scripts/cardano/verify-lot.ts",
+    "cardano:report": "tsx scripts/cardano/report.ts"
   },
   "dependencies": {
     "@meshsdk/core": "1.9.1",

@@ -18,7 +18,7 @@ Update the status column in the same PR that completes a task.
 | D7 | `app/src/lib/data/cardano.ts` behind `TeaTrailSource` | D7a DONE (read only, real Preprod, checked in the browser). D7b BUILT and verified offline and on real Preprod up to the wallet signature; NOT yet tried with a real Lace wallet | `NEXT_PUBLIC_DATA_SOURCE=chain` shows the real Preprod lots through server routes (`/api/cardano/{config,lots,lots/[name]}`); the Blockfrost key stays on the server. D7b: the server builds the unsigned tx, the wallet signs, the server submits (`/api/cardano/tx/{prepare,submit,status/[hash]}`, `/api/cardano/wallet`). 309 offline tests (25 new): real builders + real validator + a throwaway wallet signing the way CIP-30 does. On Preprod (no signing): mint and checkpoint transactions were built and accepted by Blockfrost's evaluator; a wrong role and a forged submit were refused. Remaining: a Lace run and the demo deployment (runbook in "D7b" below) |
 | D8 | Sale handoff (Midnight result -> Sold) | Cardano side DONE (handoff layer + labelled demo-manual fallback); the real Midnight result is NOT connected (needs Person B's module) | `saleHandoff.ts`, the `demo-manual:` label on chain, a server-side verifier seam, an auction-provider seam (`data/auction.ts`), a manual form on the Auction page. 317 offline tests (8 new). Details: "D8" below |
 | D9 | Schema v2 (guide section 8, checkpoint spec) | not started, needs team approval | See conflict A |
-| D10 | README, test report, evidence log | not started | |
+| D10 | README, test report, evidence log | DONE | Root and Cardano READMEs updated with honest status and limits. `npm run cardano:report` regenerates `docs/CARDANO-TEST-REPORT.md` from a real run (317 offline tests, `tsc`, Aiken test count, evidence file hashes), so no number is typed by hand. `docs/evidence/README.md` explains each evidence file, how to read a refusal, and how to reproduce. The full-journey lot and the 5-lot list were re-checked read-only against the live chain on 3 Dec 2026 (VERIFIED). The Aiken tests were not re-run (no `aiken` on this machine) |
 
 ## What exists today
 
@@ -210,7 +210,8 @@ npm run cardano:negative -- --lot <name> --second-lot <name2>   # also the two-s
 npm run cardano:lots                      # D6: read-only list of every lot as the UI sees it (stage, journey length, history OK?)
 npm run cardano:lots -- --lot <name>      # one lot as the exact JSON the UI receives (add --write to save evidence)
 npm run dev                               # set NEXT_PUBLIC_DATA_SOURCE=chain in app/.env.local first: real Preprod lots; connect a registered wallet to write (D7b)
-npm run test:cardano                      # 284 tests
+npm run test:cardano                      # 317 tests
+npm run cardano:report                    # D10: offline; rewrites docs/CARDANO-TEST-REPORT.md from a real run
 ```
 
 ### Advance flags
@@ -230,6 +231,8 @@ Exit codes: 0 minted and verified, 1 nothing new submitted, 2 submitted but not 
 - Exit codes: 0 verified, 1 nothing submitted, 2 submitted but not fully verified (do not resend).
 
 ## Evidence log (fill with real Preprod results only)
+
+What each evidence file proves and how to reproduce it: `docs/evidence/README.md`. Generated numbers: `docs/CARDANO-TEST-REPORT.md`.
 
 | Checkpoint | Asset ID | Wallet role | Tx hash | Output idx | Status | Explorer |
 |---|---|---|---|---|---|---|

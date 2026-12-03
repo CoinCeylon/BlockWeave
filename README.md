@@ -6,8 +6,11 @@ TeaTrail gives each lot of Ceylon tea a tamper-proof **digital passport on Carda
 are sold through a **sealed-bid auction on Midnight**, so buyers can trust where the tea came from and bidders
 never see each other's prices.
 
-> Status: build phase. Contracts compile and pass tests; the app runs end to end on mock data.
-> Chain wiring lands 1–7 Dec.
+> **Status (3 Dec 2026).** The Cardano half is built and proven on Preprod: a lot has been minted and moved through
+> all five stages by five different registered keys, the contract refuses wrong transactions, and the app can read
+> real lots and record steps through a connected wallet. The Midnight auction is **not connected yet**, so the Sold
+> step is recorded by hand and labelled as such. A real Lace-wallet run is still to do. Details and evidence:
+> [Cardano checklist](docs/CARDANO-CHECKLIST.md), [evidence](docs/evidence/README.md), [test report](docs/CARDANO-TEST-REPORT.md).
 
 ---
 
@@ -40,9 +43,12 @@ never see each other's prices.
 ```
 contracts/
   cardano/    Aiken: LotTracker (mint + spend, role- and order-checked)   → Person A
-  midnight/   Compact: sealed-bid auction                                  → Person B
+  midnight/   Compact: sealed-bid auction (draft, not compiled yet)       → Person B
 app/          Next.js web app: estate, checkpoint, auction, scan pages     → Person C
-docs/         Team plan, workflow
+  src/lib/cardano/   transaction builders, chain reader, wallet flow       → Person A
+  scripts/cardano/   CLIs: fund, mint, advance, verify, negative proofs    → Person A
+deployments/  Public manifests (policy id, script address, role keys)
+docs/         Team plan, Cardano checklist, test report, evidence
 ```
 
 ## Run it
@@ -51,13 +57,25 @@ docs/         Team plan, workflow
 # Web app (mock data, no wallet needed)
 cd app && npm install && npm run dev        # http://localhost:3000
 
-# Cardano contracts
-cd contracts/cardano && aiken check         # 11 tests
+# Cardano contracts (needs Aiken v1.1.24)
+cd contracts/cardano && aiken check         # 12 tests
+
+# Cardano off-chain code: offline tests (real validator, throwaway wallets) and the generated report
+cd app && npm run test:cardano              # no network, no keys
+cd app && npm run cardano:report            # rewrites docs/CARDANO-TEST-REPORT.md from a real run
 
 # Midnight contract: see contracts/midnight/README.md
 ```
 
 Copy `.env.example` to `app/.env.local` for chain settings.
+
+### Real Cardano data (Preprod)
+
+Set `NEXT_PUBLIC_DATA_SOURCE=chain` and `BLOCKFROST_PROJECT_ID` (a free **Preprod** key) in `app/.env.local`, restart
+`npm run dev`, and the same screens show real lots. The key stays on the server and is never sent to the browser.
+Read-only commands that need no wallet: `npm run cardano:lots`, `npm run cardano:verify -- --lot <name>`.
+To record steps from the browser, connect a wallet whose key is one of the five registered roles
+(setup in the [checklist](docs/CARDANO-CHECKLIST.md), section "D7b"). Never put a seed phrase or key in the repo.
 
 ## Demo script (what the judges see)
 
@@ -66,6 +84,8 @@ Copy `.env.example` to `app/.env.local` for chain settings.
 3. **Auctioneer** opens a sealed-bid auction. Three bidders bid, and only hashes appear on chain.
 4. Reveal: the threshold counts down and the highest sealed bid proves it and wins. Losing bids are never shown.
 5. The result is written to the Cardano passport as **Sold**. The **exporter** ships.
+   *Until the Midnight module is connected, the sale is typed in by the auctioneer and stored with a `demo-manual:`
+   label that shows on chain and on the lot page. It never passes for an auction result.*
 6. Scan the QR and see the full, unchangeable journey.
 
 ## Architecture
@@ -80,7 +100,16 @@ flowchart LR
 ```
 
 The app reads the Midnight result and writes it to Cardano. That link is app-mediated for the hackathon,
-not a trustless bridge.
+not a trustless bridge. For Cardano writes the **server builds** the transaction (it holds the contract and the
+Blockfrost key), the **wallet signs** it, and the server submits only what it prepared itself, so the browser holds
+no key and no chain code.
+
+## Honest limits
+
+- The Midnight auction is a draft that has not been compiled, so no real auction result reaches the passport yet.
+- No real Lace wallet run yet; the wallet flow is tested offline against a throwaway signer that returns what CIP-30 returns.
+- The role registry is fixed per deployment (a different registry means a different policy id and script address).
+- Contract rules proven on chain so far: all five stages in order by the right keys, and wrong transactions refused at Harvested and Exported (the other stages are proven offline against the same compiled validator).
 
 ## Rules
 

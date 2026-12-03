@@ -19,7 +19,7 @@ Harvested ──factory──▶ Processed ──broker──▶ Brokered ──
 
 ```bash
 cd contracts/cardano
-aiken check      # compile + run the 11 tests
+aiken check      # compile + run the 12 tests
 aiken build      # writes plutus.json (the blueprint the app loads)
 ```
 
@@ -49,8 +49,9 @@ const policyId = resolveScriptHash(script, "V3");
 const { address } = serializePlutusScript({ code: script, version: "V3" }, undefined, 0);
 ```
 
-For the demo, make 5 Lace accounts on Preprod (estate, factory, broker,
-auctioneer, exporter) and put their key hashes in the registry.
+Do not hand-write this: `npm run cardano:derive` (in `app/`) applies the registry, checks it against the
+blueprint and writes a public manifest under `deployments/`. `--dev` uses the disposable dev wallets;
+`--roles roles.json --name preprod-demo` uses five Lace accounts for the demo (runbook: `docs/CARDANO-CHECKLIST.md`, "D7b").
 
 > The `hash` inside `plutus.json` is for the **unparameterised** script. The real
 > policy id changes once the registry is applied.
@@ -66,12 +67,13 @@ auctioneer, exporter) and put their key hashes in the registry.
 | note | bytes (short text) | each checkpoint |
 | sale | `Option<Sale{winner, price_lkr, auction_id}>` | Sold |
 
-## This week's checklist
+## Status
 
-- [ ] Mint one lot on Preprod with Mesh + Lace (script: `app/src/lib/cardano/`)
-- [ ] Advance it through all 4 checkpoints with 4 different wallets
-- [ ] Show the contract rejecting a wrong-role tx (screenshot it for the pitch)
-- [ ] Blockfrost: list a lot's tx history + datums → hand to Person C for the scan page
+Done and proven on Preprod (evidence in `docs/evidence/README.md`): one lot minted and advanced through all four
+checkpoints by four different registered keys; wrong transactions refused by the validator (evaluation only);
+lot state and history read back through Blockfrost for the scan page. Off-chain code lives in `app/src/lib/cardano/`
+and `app/scripts/cardano/`. Open: a real Lace run, and the Midnight result behind the Sold step (see
+`docs/CARDANO-CHECKLIST.md`).
 
 ## Not done yet (honest limits)
 
