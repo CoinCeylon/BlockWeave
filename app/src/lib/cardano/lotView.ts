@@ -67,7 +67,7 @@ export type ChainLotList = { lots: ChainLot[]; rejected: RejectedLot[] };
 export class ChainViewError extends Error {}
 
 const HEX64 = /^[0-9a-f]{64}$/;
-const ROLE_LABEL: Record<RoleName, string> = { estate: "Estate", factory: "Factory", broker: "Broker", auctioneer: "Auction house", exporter: "Exporter" };
+export const ROLE_LABEL: Record<RoleName, string> = { estate: "Estate", factory: "Factory", broker: "Broker", auctioneer: "Auction house", exporter: "Exporter" };
 const ref = (r: { txHash: string; outputIndex: number }) => `${r.txHash}#${r.outputIndex}`;
 
 /** Display name for a key hash: explicit name, else the registered role, else a short unregistered marker. */

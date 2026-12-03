@@ -34,6 +34,12 @@ export default function LotPage() {
             {lot.estateName} · {lot.weightKg} kg · harvested {new Date(lot.harvestDate).toLocaleDateString()}
           </p>
         </div>
+        {(lot as LotWithHistory & { chain?: { historyOk: boolean; problems: string[] } }).chain?.historyOk === false && (
+          <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+            <b>This lot&apos;s on-chain history did not check out.</b>{" "}
+            {(lot as LotWithHistory & { chain: { problems: string[] } }).chain.problems.join(" ")}
+          </div>
+        )}
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm">
             Current stage <StageBadge stage={lot.stage} />

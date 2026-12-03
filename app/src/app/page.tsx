@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { StageBadge, StageBar } from "@/components/Journey";
+import { isChainMode } from "@/lib/data";
 import { resetMockData } from "@/lib/data/mock";
 import { useLots } from "@/lib/useLots";
 
 export default function Home() {
-  const { lots, reload } = useLots();
+  const { lots, reload, error } = useLots();
   return (
     <div className="space-y-8">
       <section>
@@ -20,17 +21,20 @@ export default function Home() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">All lots</h2>
-          <button
-            className="text-xs text-muted underline"
-            onClick={() => {
-              resetMockData();
-              reload();
-            }}
-          >
-            Reset demo data
-          </button>
+          {!isChainMode() && (
+            <button
+              className="text-xs text-muted underline"
+              onClick={() => {
+                resetMockData();
+                reload();
+              }}
+            >
+              Reset demo data
+            </button>
+          )}
         </div>
-        {!lots && <p className="text-sm text-muted">Loading…</p>}
+        {error && <p className="card text-sm text-red-800">Could not read the lots: {error}</p>}
+        {!lots && !error && <p className="text-sm text-muted">Loading…</p>}
         {lots?.map((lot) => (
           <Link key={lot.lotName} href={`/lot/${lot.lotName}`} className="card block hover:border-leaf">
             <div className="flex flex-wrap items-center gap-3">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PARTIES } from "@/lib/data/mock";
+import { isChainMode } from "@/lib/data";
 import { useParty } from "@/lib/useParty";
 
 const LINKS = [
@@ -14,7 +14,8 @@ const LINKS = [
 
 export function Nav() {
   const path = usePathname();
-  const { party, setPartyId } = useParty();
+  const { party, parties, setPartyId, chainError } = useParty();
+  const chain = isChainMode();
   return (
     <header className="border-b border-line bg-paper">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-5 py-3">
@@ -40,9 +41,9 @@ export function Nav() {
             className="input w-auto py-1.5"
             value={party.id}
             onChange={(e) => setPartyId(e.target.value)}
-            title="Mock wallet. Becomes the connected Lace account on chain."
+            title={chain ? "Registered role keys on Cardano Preprod. Read only until wallet connect exists." : "Mock wallet. Becomes the connected Lace account on chain."}
           >
-            {PARTIES.map((p) => (
+            {parties.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} ({p.role})
               </option>
@@ -50,6 +51,11 @@ export function Nav() {
           </select>
         </label>
       </div>
+      {chain && (
+        <p className="border-t border-line bg-leaf-soft px-5 py-1.5 text-center text-xs text-leaf">
+          {chainError ? `Cardano Preprod: ${chainError}` : "Cardano Preprod · live chain data · read only (record checkpoints with the CLI for now)"}
+        </p>
+      )}
     </header>
   );
 }

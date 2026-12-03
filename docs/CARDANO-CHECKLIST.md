@@ -15,7 +15,7 @@ Update the status column in the same PR that completes a task.
 | D4 | Checkpoint txs (factory, broker, auctioneer, exporter) | DONE | One generic `advance` builder (`advanceTx.ts`) + runner, journal, verifiers. 233 offline tests pass (66 new), whole-project `tsc` clean. The real compiled validator accepts all four stages and refuses 31 tampered checkpoints offline. Read-only real-chain checks pass (lot read from its name, wrong role refused, journey verified). Real Preprod run 2 Dec 2026: factory `3f5dae5a…1220`, broker `78b5cdcb…4633`, auctioneer `d377eb03…716f`, exporter `a882a0c3…ad7b`; `cardano:verify -- --lot` journey VERIFIED (all checks PASS). Blockfrost evaluation of a script spend worked on the real run |
 | D5 | Negative proofs (wrong role, wrong order) | DONE; real Preprod proven at Harvested (21 of 21) and Exported (2 of 2); Processed, Brokered and Sold are proven offline only | `cardano:negative` builds wrong checkpoints and asks the chain's evaluator about them: evaluation only, no signing or submission code, no collateral at risk. 245 offline tests (12 new): every case at every stage against the real validator. On Preprod the Exported lot's 2 terminal attempts are refused (`docs/evidence/d5-negative-exported-33883bd14894.json`). On Preprod a fresh Harvested lot (with a second Harvested lot for the double-input case): the control was accepted by the real validator and 21 of 21 tampered checkpoints were refused (`docs/evidence/d5-negative-harvested-299b51f6d821.json`). **Optional:** repeat after each checkpoint to cover Processed, Brokered and Sold on chain (runbook below) |
 | D6 | Read state + history via Blockfrost, DTO for Fikry | DONE (offline + real Preprod, read only) | `src/lib/cardano/lotView.ts`: `getChainLot` / `listChainLots` return the exact `LotWithHistory` the mock returns, plus a `chain` block (`historyOk`, `problems`, current UTxO). `npm run cardano:lots` runs it against Preprod. 24 offline tests (incl. every way the history can be wrong). On Preprod: 5 lots listed; the Exported lot reads back as 5 history rows, `historyOk: true` (`docs/evidence/d6-lot-33883bd14894.json`, list in `d6-lots-preprod.json`). Field mapping and caveats: "D6: the DTO" below |
-| D7 | `app/src/lib/data/cardano.ts` behind `TeaTrailSource` | not started | See conflict B |
+| D7 | `app/src/lib/data/cardano.ts` behind `TeaTrailSource` | D7a DONE (read only, real Preprod, checked in the browser); D7b (wallet connect + writes) NOT STARTED | `NEXT_PUBLIC_DATA_SOURCE=chain` shows the real Preprod lots in the existing UI through server routes (`/api/cardano/{config,lots,lots/[name]}`); the Blockfrost key stays on the server. Writes and the Midnight calls refuse with a clear message. 15 new tests (284 total). Decisions taken: read-only first, parties = the five registered role keys (conflict B, interim). Details: "D7a: chain mode in the UI" below |
 | D8 | Sale handoff (Midnight result -> Sold) | not started | Labelled `demo-manual` fallback decision on 5 Dec |
 | D9 | Schema v2 (guide section 8, checkpoint spec) | not started, needs team approval | See conflict A |
 | D10 | README, test report, evidence log | not started | |
@@ -25,9 +25,9 @@ Update the status column in the same PR that completes a task.
 Done and working: Aiken `lot_tracker` (mint + spend + else), 12 tests, committed blueprint; Next.js UI on mock data
 behind `TeaTrailSource`; mock enforces the same rules as the contract (`rules.ts`).
 Added so far: `app/src/lib/cardano/{lotName,script,funding,codecs,mintTx,utxoPrep,advanceTx,tamperTx}.ts`, `app/scripts/cardano/*`
-(strict Blockfrost client, funding, prepare, mint, advance, negative, verify, journals), `app/tests/cardano/*` (269 tests), `lotView.ts` (D6),
+(strict Blockfrost client, funding, prepare, mint, advance, negative, verify, journals), `app/tests/cardano/*` (284 tests), `lotView.ts` (D6), `chainApi.ts`, `serverConfig.ts`, `app/src/app/api/cardano/*`, `data/cardano.ts` (D7a),
 Aiken test `lot_name_matches_offchain_fixture`, `.secrets/` in `.gitignore`.
-Missing: wallet connect, `cardano.ts` (D7).
+Missing: wallet connect and signing in the browser (D7b), the Sold handoff from Midnight (D8), schema v2 (D9).
 
 ## D3: how the mint works (and why it is safe to re-run)
 
@@ -73,7 +73,17 @@ Missing: wallet connect, `cardano.ts` (D7).
 - **Integrity, never hidden.** The history is walked: first row a fresh Harvested lot held by the registered estate, each next transaction spends the previous output, moves one stage forward, leaves the origin fields alone and is held by the registered key for that stage; the last output must be the NFT's current UTxO with the same datum. Any failure goes in `chain.problems` and sets `historyOk: false`; the lot is still returned so the UI can warn. `historyOk` is never true by default.
 - **Throws vs null.** Unknown lot: `null`. A lot that existed but whose present state cannot be read (NFT left the script, held twice, no or undecodable datum, datum for another lot): `ChainViewError`. Network, rate-limit and bad-key errors propagate; they never become "no lots". In the list, an unreadable UTxO is reported in `rejected` with the reason.
 - **Not checked here** (use `cardano:verify`): the mint's uniqueness proof and that each transaction's scripts validated.
-- **For D7.** Listing costs one history walk per lot (about 2 requests per row plus 1), fine for a demo; a server route should cache it. Blockfrost can lag a few seconds behind a confirmed tx (a lot just minted may not list yet). `StrictBlockfrost` lives in `scripts/cardano/`; D7 needs it importable from server code (`lotView.ts` itself only depends on the structural `LotViewReader` type).
+- **For D7.** Listing costs one history walk per lot (about 2 requests per row plus 1), fine for a demo; a server route should cache it. Blockfrost can lag a few seconds behind a confirmed tx (a lot just minted may not list yet). `StrictBlockfrost` now lives in `src/lib/cardano/blockfrost.ts` (the scripts re-export it).
+
+## D7a: chain mode in the UI (read only)
+
+- **Switch.** `NEXT_PUBLIC_DATA_SOURCE=chain` in `app/.env.local` (default `mock`; mock mode is unchanged). Restart `next dev` after changing it, the value is inlined at build time.
+- **Server routes** (uncached by Next; a 10 s in-memory cache with in-flight de-duplication sits inside `chainApi.ts`; failures and "not found" are never cached): `GET /api/cardano/config` (network, policy id, script address, registered parties, `writable: false`), `GET /api/cardano/lots` (`{ lots, rejected }`), `GET /api/cardano/lots/<64-hex>` (one `ChainLot`; 404 unknown, 400 malformed, 422 unreadable present state, 502 Blockfrost failure, 503 config problem). Error text is redacted and unexpected errors are not echoed. Nothing in a response, page or client bundle contains the project id (checked on the running server: 7 responses and 16 client chunks).
+- **Config.** The manifest `deployments/preprod-dev.json` is found by walking up from the working directory (override the name with `TEATRAIL_DEPLOYMENT`); it is validated (Preprod only, hex shapes). `BLOCKFROST_PROJECT_ID` is read from the environment, else `app/.env.local`, else the repo-root `.env.local` (Next itself loads only `app/.env.local`, but the project's key is in the root file, so without this fallback chain mode answers 503). A test checks the manifest agrees with the recomputed deployment (`loadDeployment`).
+- **Parties (conflict B, interim).** In chain mode the "Acting as" picker lists the five registered role keys (`id` = payment key hash, `name` = role label). Selecting one only changes what the UI shows; it cannot sign. A wallet provider replaces this in D7b.
+- **Behaviour.** Writes (`createLot`, `advanceLot`) throw "Chain mode is read only for now ... use `cardano:mint` / `cardano:advance`" and make no network call; the existing pages show that message. The Midnight calls throw "not connected"; `getAuction` is `null`. A banner under the nav says "Cardano Preprod, read only". The lot page shows a red warning when `chain.historyOk` is false. The home page shows a read error instead of "Loading..." forever, and hides "Reset demo data" (mock only).
+- **Checked on the real chain in the browser (2 Dec 2026):** the lot list shows the 5 Preprod lots; `/lot/33883bd1...7c80` shows the five-step journey with the right roles, notes and times; pressing "Mint as Estate" shows the read-only message.
+- **Not done (D7b):** CIP-30 wallet connect, in-browser build and sign, a Lace-based demo registry (conflict C: a different script identity, so today's lots would not show there), and moving collateral preparation into the UI flow. Conflict D (importing `plutus.json` from outside `app/`) did not arise: reads need no blueprint; it will at D7b.
 
 ## Contract review notes (baseline v1; none block the Preprod milestone)
 
@@ -164,7 +174,8 @@ npm run cardano:negative -- --lot <name>  # D5: evaluation-only negative proofs 
 npm run cardano:negative -- --lot <name> --second-lot <name2>   # also the two-script-inputs case (both lots in the same stage)
 npm run cardano:lots                      # D6: read-only list of every lot as the UI sees it (stage, journey length, history OK?)
 npm run cardano:lots -- --lot <name>      # one lot as the exact JSON the UI receives (add --write to save evidence)
-npm run test:cardano                      # 269 tests
+npm run dev                               # D7a: set NEXT_PUBLIC_DATA_SOURCE=chain in app/.env.local first to see the real Preprod lots (read only)
+npm run test:cardano                      # 284 tests
 ```
 
 ### Advance flags

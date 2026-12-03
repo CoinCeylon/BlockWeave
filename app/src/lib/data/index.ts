@@ -4,6 +4,7 @@
 // NEXT_PUBLIC_DATA_SOURCE=chain.
 
 import type { AuctionState, LotWithHistory, Party, Sale } from "../types";
+import { chainSource } from "./cardano";
 import { mockSource } from "./mock";
 
 export type NewLotInput = {
@@ -29,7 +30,9 @@ export interface TeaTrailSource {
   lowerThreshold(signer: Party, lotName: string, stepLkr: number): Promise<AuctionState>;
 }
 
+/** NEXT_PUBLIC_DATA_SOURCE=chain reads real Cardano Preprod lots (read only for now); anything else is the mock. */
+export const isChainMode = () => process.env.NEXT_PUBLIC_DATA_SOURCE === "chain";
+
 export function getSource(): TeaTrailSource {
-  // if (process.env.NEXT_PUBLIC_DATA_SOURCE === "chain") return chainSource;
-  return mockSource;
+  return isChainMode() ? chainSource : mockSource;
 }
