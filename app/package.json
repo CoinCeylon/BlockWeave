@@ -19,7 +19,8 @@
     "cardano:lots": "tsx scripts/cardano/lots.ts",
     "cardano:verify": "tsx scripts/cardano/verify-lot.ts",
     "cardano:report": "tsx scripts/cardano/report.ts",
-    "cardano:bench-v2": "tsx scripts/cardano/benchmark-v2.ts"
+    "cardano:bench-v2": "tsx scripts/cardano/benchmark-v2.ts",
+    "aiken:wsl": "tsx scripts/cardano/aiken-wsl.ts"
   },
   "dependencies": {
     "@meshsdk/core": "1.9.1",

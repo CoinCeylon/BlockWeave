@@ -47,7 +47,7 @@ function datum(p: Profile, stage: number) {
     byteString("cd".repeat(28)), // estate key hash
     conStr(stage, []), // stage
     byteString("ef".repeat(28)), // holder key hash
-    some(origin(p)),
+    origin(p), // the spec makes origin non-null
     stage >= 1 ? some(processing(p)) : none(),
     stage >= 2 ? some(brokerage(p)) : none(),
     stage >= 3 ? some(sale(p)) : none(),

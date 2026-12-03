@@ -38,15 +38,15 @@ State: exact groups per stage, nothing later filled early, everything earlier pr
 
 | Stage | Typical datum (bytes) | Typical min ADA | Worst case (bytes) | Worst-case min ADA |
 | --- | ---: | ---: | ---: | ---: |
-| Harvested | 268 | 3.01 | 890 | 6.36 |
-| Processed | 417 | 3.81 | 1808 | 11.31 |
-| Brokered | 526 | 4.40 | 2411 | 14.56 |
-| Sold | 648 | 5.06 | 2903 | 17.21 |
-| Exported | 844 | 6.11 | 3491 | 20.38 |
+| Harvested | 264 | 2.99 | 886 | 6.34 |
+| Processed | 413 | 3.79 | 1804 | 11.29 |
+| Brokered | 522 | 4.38 | 2407 | 14.54 |
+| Sold | 644 | 5.04 | 2899 | 17.19 |
+| Exported | 840 | 6.09 | 3487 | 20.35 |
 
 v1 today: 146 bytes, about 2.35 ADA. "Typical" uses the spec's demo values; "worst case" fills every text field to the 96-byte cap and every number to its 10^15 cap. Even the worst case is about 21% of the 16 KiB transaction limit for the datum alone. **Reading:** the datum size is not the blocker. The funding rules are: a worst-case Exported output locks about 20 tADA, so the dev wallets (15 tADA each) and the mint seed minimum (10 tADA) need re-checking if long values are allowed.
 
-**Not measured:** total transaction size (it also carries the script and inputs), script execution memory and steps, and fees. These need the compiled v2 validator and wait for the v2 contract (Aiken now runs in WSL).
+**Measured since (section 6):** script execution cost and the compiled script size. **Still not measured:** the total size of a built transaction and its fee, which need the off-chain builders for v2.
 
 ## 5. Open decisions (need an owner before contract work)
 
@@ -56,3 +56,19 @@ v1 today: 146 bytes, about 2.35 ADA. "Typical" uses the spec's demo values; "wor
 4. Where public payloads live (digests need a store). Proposed for the MVP: a server-side store keyed by digest, public read route, journal for pending transactions. The restricted evidence store is out.
 5. Rounding rule, bounds (96-byte text cap) and the participant id to key hash mapping.
 6. Aiken v1.1.24 now runs inside WSL Ubuntu on the Cardano machine (the Windows build is blocked by Application Control), so contract work is possible. The team should know the contract is built and tested there.
+
+## 6. Contract status (3 Dec 2026)
+
+Written on `a/schema-v2`: `contracts/cardano/lib/teatrail/types.ak` (the v2 datum), `rules.ak` (the rules in section 3), `validators/lot_tracker.ak` (mint and spend), `fixtures.ak`, and two test files (`rules_test.ak`, `rules_fields_test.ak`). The v2 blueprint is `contracts/cardano/plutus.v2.json`. `plutus.json` is still v1, so the v1 tooling and its 317 offline tests are untouched; at the cutover step the new blueprint replaces it. Run Aiken on this machine with `npm run aiken:wsl -- check|fmt|build` (needs `AIKEN_WSL_BIN`, see `app/scripts/cardano/aiken-wsl.ts`).
+
+**Result.** Aiken v1.1.24: 101 checks, 0 errors, 0 warnings. The tests drive the real validator handlers through the whole mint-to-export journey, and add one test per rule, each changing exactly one thing from a passing lot.
+
+**Mutation check.** A passing test does not prove a rule is tested, so each single-line rule in `rules.ak` was disabled in turn (106 variants) and the suite re-run. The first sweep left 17 variants alive (rules no test exercised). Two were redundant, implied by other rules (positive received weight, and rejected not above received), and were removed. The other 15 got targeted tests (8 new tests, 93 to 101 checks) and were re-swept: every one is now caught. Not covered by this method: the multi-line rules (for example the total-sale equality) and the validator handlers' own expects; those are covered by the journey and handler tests.
+
+**Execution cost** (the Aiken test harness, so a lower bound; the real on-chain figure adds script-context decoding): a mint is about 0.34 M memory units and 117 M CPU steps; a checkpoint is about 0.73 M and 249 M, against the Preprod per-transaction limits of 14 M and 10 G (roughly 5% and 2.5%).
+
+**Script size.** The compiled v2 validator is 5,993 bytes against 2,361 for v1. A checkpoint transaction carries the script, so the worst case is about 6.0 KB script plus up to 3.5 KB datum plus inputs and signatures. I estimate roughly 10 to 11 KB of the 16 KiB limit. That is an estimate, not a measurement of a built transaction.
+
+**Judgement calls the team must confirm** (the spec is silent or only proposes them): dates are compared as UTC days (the spec asks for an agreed Sri Lanka business-date zone); the broker's package count must equal the factory's; the factory must receive exactly the weight the estate declared; `intended_factory_id` and `winner_id` are descriptive strings, not tied to key hashes on chain, so the validator does not check that the intended factory processed the lot or that the winner is the exporter.
+
+**Not done:** the TypeScript side (codec, builders, digests and payload store, forms, deployment manifest, on-chain proof) and the cutover of `plutus.json`.
