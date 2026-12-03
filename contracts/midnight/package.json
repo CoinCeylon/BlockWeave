@@ -10,7 +10,9 @@
     "wallet": "tsx cli/wallet-setup.ts",
     "demo": "tsx cli/auction-demo.ts",
     "status": "tsx cli/status.ts",
-    "doctor": "tsx cli/doctor.ts"
+    "doctor": "tsx cli/doctor.ts",
+    "service": "tsx cli/service.ts",
+    "test:service": "tsx --test test/service.test.ts"
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.21.0",

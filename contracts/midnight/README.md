@@ -101,6 +101,35 @@ If it fails:
 | `Wallet.InsufficientFunds` / `could not balance dust` | Not enough DUST yet: re-run `npm run wallet` and wait |
 | Repeated `Wallet.Sync` lines | Normal on the first sync, leave it running |
 
+## Bidder service: auctions from the app (`npm run service`)
+
+Lace can't pay Midnight fees yet (lace#2274), so the app runs auctions through a small service on the demo
+laptop. It holds the funded CLI wallet, one TeaTrail auctioneer identity (derived from the wallet seed) and
+the demo bidders' sealed bids, and proves and submits every step. The app reaches it only through its own
+server route `/api/midnight/service/*`.
+
+```bash
+# terminal 1: proof server
+docker run -p 6300:6300 midnightntwrk/proof-server:9.0.2
+# terminal 2 (needs the full build: npm run compile)
+cd contracts/midnight && npm run service      # prints MIDNIGHT_AUCTIONEER_PK=...
+# app/.env.local
+NEXT_PUBLIC_DATA_SOURCE=chain
+NEXT_PUBLIC_MIDNIGHT=service
+MIDNIGHT_AUCTIONEER_PK=<printed by the service>
+```
+
+What the service adds to the app's five calls, the same way the mock does: the highest sealed bid claims
+automatically once the threshold reaches it; at the reserve with no claim the auctioneer closes with no sale;
+"lower by a step" becomes the contract's new price (never below the reserve); `getAuction(lot)` finds the
+newest auction for the lot in `cli/deployments/`.
+
+**Trust model (say it in the pitch):** the service sees every demo bid. The chain only ever holds hashes, the
+winner and the winning price.
+
+Tests, offline (simulator): `npm run test:service` here, `npm run test:midnight` in `app/` (the Auction page's
+calls through the service to a sale the server's verifier accepts).
+
 ## This week's checklist
 
 - [ ] Toolchain + proof server running on Kavishan's PC; `npm test` and `npm run compile` pass there
