@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isChainMode } from "@/lib/data";
 import { useParty } from "@/lib/useParty";
+import { useWallet } from "@/lib/useWallet";
 
 const LINKS = [
   { href: "/", label: "Lots" },
@@ -14,7 +15,8 @@ const LINKS = [
 
 export function Nav() {
   const path = usePathname();
-  const { party, parties, setPartyId, chainError } = useParty();
+  const { party, parties, setPartyId, chainError, locked, writable, writeError } = useParty();
+  const { installed, connected, busy, error, connect, disconnect, refresh } = useWallet();
   const chain = isChainMode();
   return (
     <header className="border-b border-line bg-paper">
@@ -35,13 +37,38 @@ export function Nav() {
             </Link>
           ))}
         </nav>
-        <label className="ml-auto flex items-center gap-2 text-xs text-muted">
-          Acting as
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+        {chain && (
+          <div className="flex items-center gap-2 text-xs">
+            {connected ? (
+              <>
+                <span className="rounded-md bg-leaf-soft px-2 py-1 text-leaf">
+                  {connected.name} · {connected.role ? `${party.name}` : "not a registered role"}
+                </span>
+                <button className="text-muted underline" onClick={disconnect}>Disconnect</button>
+              </>
+            ) : installed.length === 0 ? (
+              <span className="text-muted">
+                No Cardano wallet found. Install Lace to sign.{" "}
+                <button className="underline" onClick={refresh}>Check again</button>
+              </span>
+            ) : (
+              installed.map((w) => (
+                <button key={w.id} className="btn py-1.5 text-xs" disabled={busy || !writable} onClick={() => connect(w.id)}>
+                  {busy ? "Connecting…" : `Connect ${w.name}`}
+                </button>
+              ))
+            )}
+          </div>
+        )}
+        <label className="flex items-center gap-2 text-xs text-muted">
+          {locked ? "Signed in as" : chain ? "Viewing as" : "Acting as"}
           <select
             className="input w-auto py-1.5"
             value={party.id}
+            disabled={locked}
             onChange={(e) => setPartyId(e.target.value)}
-            title={chain ? "Registered role keys on Cardano Preprod. Read only until wallet connect exists." : "Mock wallet. Becomes the connected Lace account on chain."}
+            title={chain ? (locked ? "Your wallet decides this." : "Registered role keys on Cardano Preprod. Connect a wallet to sign as one of them.") : "Mock wallet."}
           >
             {parties.map((p) => (
               <option key={p.id} value={p.id}>
@@ -50,10 +77,19 @@ export function Nav() {
             ))}
           </select>
         </label>
+        </div>
       </div>
       {chain && (
         <p className="border-t border-line bg-leaf-soft px-5 py-1.5 text-center text-xs text-leaf">
-          {chainError ? `Cardano Preprod: ${chainError}` : "Cardano Preprod · live chain data · read only (record checkpoints with the CLI for now)"}
+          {chainError
+            ? `Cardano Preprod: ${chainError}`
+            : error
+              ? `Wallet: ${error}`
+              : !writable
+                ? `Cardano Preprod · live chain data · read only${writeError ? ` (${writeError})` : ""}`
+                : connected
+                  ? "Cardano Preprod · live chain data · your wallet signs each step"
+                  : "Cardano Preprod · live chain data · connect a registered wallet to record steps"}
         </p>
       )}
     </header>

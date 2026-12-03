@@ -1,14 +1,14 @@
-// The Cardano data source (read only for now). Lots come from the server routes under /api/cardano, which
-// read the chain with the Blockfrost key kept on the server (see src/lib/cardano/lotView.ts).
-//
-// Writes (create lot, advance a checkpoint) need a connected wallet and are NOT available in this mode yet:
-// they refuse with a clear message. Use the CLI (`npm run cardano:mint`, `cardano:advance`) to write.
-// The Midnight auction half of the interface is not connected here either.
+// The Cardano data source. Reads come from the server routes under /api/cardano, which read the chain with the
+// Blockfrost key kept on the server (see src/lib/cardano/lotView.ts). Writes (create lot, advance a checkpoint)
+// go through the connected CIP-30 wallet: the server builds the transaction, the wallet signs it, the server
+// submits it (see src/lib/cardano/chainWrite.ts). The Midnight auction half of the interface is not connected here.
 import type { AuctionState, LotWithHistory } from "../types";
 import type { PublicChainConfig } from "../cardano/chainApi";
+import { advanceWithWallet, mintWithWallet, type WriteDeps } from "../cardano/chainWrite";
+import { currentAddressHex, signWithWallet } from "../cardano/browserWallet";
+import { setTxProgress, writePending } from "../txProgress";
 import type { TeaTrailSource } from "./index";
 
-const READ_ONLY = "Chain mode is read only for now: wallet signing is not built yet. Record this step with the CLI (npm run cardano:mint / cardano:advance) and it will appear here.";
 const NO_AUCTION = "The Midnight auction is not connected in chain mode yet.";
 
 async function getJson<T>(url: string): Promise<{ status: number; body: T & { error?: string } }> {
@@ -23,6 +23,30 @@ export async function fetchChainConfig(): Promise<PublicChainConfig> {
   if (status !== 200) throw new Error(body.error ?? `Chain config request failed (HTTP ${status}).`);
   return body;
 }
+
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+  let res: Response;
+  try { res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" }); }
+  catch { throw new Error("Could not reach the TeaTrail server."); }
+  const out = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) throw new Error(out.error ?? `The server refused the request (HTTP ${res.status}).`);
+  return out;
+}
+
+export const writeDeps = (): WriteDeps => ({
+  addressHex: currentAddressHex,
+  sign: signWithWallet,
+  post: postJson,
+  get: async <T,>(url: string) => {
+    const { status, body } = await getJson<T>(url);
+    if (status !== 200) throw new Error(body.error ?? `HTTP ${status}`);
+    return body;
+  },
+  getLot: (name) => chainSource.getLot(name),
+  progress: setTxProgress,
+  savePending: writePending,
+  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+});
 
 export const chainSource: TeaTrailSource = {
   async listLots() {
@@ -39,8 +63,8 @@ export const chainSource: TeaTrailSource = {
     return body;
   },
 
-  async createLot() { throw new Error(READ_ONLY); },
-  async advanceLot() { throw new Error(READ_ONLY); },
+  createLot: (signer, input) => mintWithWallet(writeDeps(), signer, input),
+  advanceLot: (signer, lotName, note, sale) => advanceWithWallet(writeDeps(), signer, lotName, note, sale),
 
   async getAuction(): Promise<AuctionState | null> { return null; },
   async openAuction() { throw new Error(NO_AUCTION); },

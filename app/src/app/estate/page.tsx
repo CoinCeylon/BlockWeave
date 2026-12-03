@@ -5,13 +5,15 @@ import { useState } from "react";
 import { StageBadge } from "@/components/Journey";
 import { getSource } from "@/lib/data";
 import { useLots } from "@/lib/useLots";
-import { useParty } from "@/lib/useParty";
+import { isChainMode } from "@/lib/data";
+import { useParty, useWriteGate } from "@/lib/useParty";
 
 const REGIONS = ["Nuwara Eliya", "Dimbula", "Uva", "Uda Pussellawa", "Kandy", "Sabaragamuwa", "Ruhuna"];
 const GRADES = ["BOP", "BOPF", "FBOP", "OP", "OP1", "Pekoe", "Dust"];
 
 export default function EstatePage() {
   const { party } = useParty();
+  const gate = useWriteGate("estate");
   const { lots, reload } = useLots();
   const [form, setForm] = useState({
     region: REGIONS[0],
@@ -81,16 +83,17 @@ export default function EstatePage() {
           <input className="input" placeholder="e.g. Hand-plucked at 1,800 m" value={form.note}
             onChange={(e) => setForm({ ...form, note: e.target.value })} />
         </div>
-        <button className="btn w-full" disabled={busy}>
-          {busy ? "Signing…" : `Mint as ${party.name}`}
+        <button className="btn w-full" disabled={busy || !gate.ready}>
+          {busy ? "Signing…" : isChainMode() ? "Mint with my wallet" : `Mint as ${party.name}`}
         </button>
+        {!gate.ready && <p className="text-xs text-muted">{gate.reason}</p>}
         {msg && (
           <p className={`text-sm ${msg.ok ? "text-leaf" : "text-red-700"}`}>
             {msg.text}{" "}
             {msg.lot && <Link className="underline" href={`/lot/${msg.lot}`}>View passport →</Link>}
           </p>
         )}
-        {party.role !== "estate" && (
+        {!isChainMode() && party.role !== "estate" && (
           <p className="text-xs text-muted">Tip: switch “Acting as” to an estate. Other roles are rejected, same as on chain.</p>
         )}
       </form>

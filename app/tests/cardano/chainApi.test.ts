@@ -203,22 +203,36 @@ test("chainSource never calls the server for a malformed lot name", async () => 
   assert.deepEqual(seen, []);
 });
 
-test("chain mode is read only: every write and every Midnight call refuses with a clear message and nothing is sent", async () => {
+test("chain mode without a connected wallet: writes refuse before anything is sent; Midnight calls refuse", async () => {
   const seen = stubFetch(200, {});
   const party = { id: KEYS.estate, name: "Estate", role: "estate" as const };
-  await assert.rejects(() => chainSource.createLot(party, { region: "r", grade: "g", weightKg: 1, harvestDate: 1, note: "" }), /read only/);
-  await assert.rejects(() => chainSource.advanceLot(party, "ab".repeat(32), "n"), /cardano:advance/);
+  await assert.rejects(() => chainSource.createLot(party, { region: "r", grade: "g", weightKg: 1, harvestDate: 1, note: "" }), /Connect your wallet/);
+  await assert.rejects(() => chainSource.advanceLot(party, "ab".repeat(32), "n"), /Connect your wallet/);
   await assert.rejects(() => chainSource.openAuction(party, "x", 1), /Midnight/);
   await assert.rejects(() => chainSource.placeBid(party, "x", 1), /Midnight/);
   await assert.rejects(() => chainSource.startReveal(party, "x", 1), /Midnight/);
   await assert.rejects(() => chainSource.lowerThreshold(party, "x", 1), /Midnight/);
   assert.equal(await chainSource.getAuction("x"), null);
-  assert.deepEqual(seen, []);
+  assert.deepEqual(seen, [], "no request was made without a wallet");
 });
 
-test("the API layer and the data source cannot sign or submit", () => {
-  for (const f of ["src/lib/cardano/chainApi.ts", "src/lib/cardano/serverConfig.ts", "src/lib/data/cardano.ts", "src/app/api/cardano/lots/route.ts", "src/app/api/cardano/lots/[name]/route.ts", "src/app/api/cardano/config/route.ts"]) {
-    const src = fs.readFileSync(path.resolve(__dirname, "../..", f), "utf8").replace(/\/\/.*$/gm, "");
-    assert.ok(!/signTx|submitTx|\.submit\(|loadMnemonic|MeshWallet|MeshTxBuilder|mnemonic/i.test(src), `${f} must be read only`);
+const strip = (f: string) => fs.readFileSync(path.resolve(__dirname, "../..", f), "utf8").replace(/\/\/.*$/gm, "");
+
+test("the read routes and the read API cannot sign or submit", () => {
+  for (const f of ["src/lib/cardano/chainApi.ts", "src/app/api/cardano/lots/route.ts", "src/app/api/cardano/lots/[name]/route.ts", "src/app/api/cardano/config/route.ts"])
+    assert.ok(!/signTx|submitTx|\.submit\(|loadMnemonic|MeshWallet|MeshTxBuilder|mnemonic/i.test(strip(f)), `${f} must be read only`);
+});
+
+test("nothing holds a key: no seed phrase or key loading anywhere in the write path, and the browser files carry no chain code", () => {
+  const writePath = [
+    "src/lib/cardano/chainTx.ts", "src/lib/cardano/chainWrite.ts", "src/lib/cardano/browserWallet.ts", "src/lib/cardano/serverConfig.ts",
+    "src/lib/data/cardano.ts", "src/lib/useWallet.tsx", "src/lib/txProgress.ts",
+    "src/app/api/cardano/tx/prepare/route.ts", "src/app/api/cardano/tx/submit/route.ts", "src/app/api/cardano/tx/status/[hash]/route.ts", "src/app/api/cardano/wallet/route.ts",
+  ];
+  for (const f of writePath) assert.ok(!/mnemonic|MeshWallet|loadMnemonic|privateKey|signingKey|\.secrets|dev-wallets/i.test(strip(f)), `${f} must not touch keys`);
+  // these run in the browser: no Mesh/cardano libraries (the contract and evaluator stay on the server) and no Blockfrost key
+  for (const f of ["src/lib/cardano/chainWrite.ts", "src/lib/cardano/browserWallet.ts", "src/lib/useWallet.tsx", "src/lib/data/cardano.ts", "src/lib/txProgress.ts"]) {
+    const src = strip(f);
+    assert.ok(!/from "@meshsdk|node:crypto|node:fs|BLOCKFROST|process\.env/.test(src), `${f} runs in the browser and must not import server code or secrets`);
   }
 });

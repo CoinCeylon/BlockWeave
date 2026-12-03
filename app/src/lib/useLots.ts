@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSource } from "./data";
+import { useTxProgress } from "./txProgress";
 import type { LotWithHistory } from "./types";
 
 export function useLots() {
@@ -14,5 +15,8 @@ export function useLots() {
     );
   }, []);
   useEffect(reload, [reload]);
+  // a wallet transaction just finished (here or resumed after a reload): read the chain again
+  const { phase } = useTxProgress();
+  useEffect(() => { if (phase === "done") reload(); }, [phase, reload]);
   return { lots, reload, error };
 }

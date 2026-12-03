@@ -3,9 +3,12 @@
 // only to build the strict client, and is never returned to the browser.
 import fs from "node:fs";
 import path from "node:path";
-import { ROLES, type RoleName } from "./script";
+import { createHash } from "node:crypto";
+import { BlockfrostProvider } from "@meshsdk/core";
+import { ROLES, deriveScript, lotTrackerCode, normalizeRegistry, type Blueprint, type Registry, type RoleName } from "./script";
 import { StrictBlockfrost } from "./blockfrost";
 import { ChainConfigError, createChainApi, type ChainApi } from "./chainApi";
+import type { TxContext, TxReader } from "./chainTx";
 
 export type ServerChainConfig = {
   network: "preprod";
@@ -13,6 +16,10 @@ export type ServerChainConfig = {
   scriptAddress: string;
   roles: Record<RoleName, string>;
   blockfrostProjectId: string;
+  /** the repo root the manifest was found under (where contracts/cardano/plutus.json lives) */
+  repoRoot: string;
+  /** the manifest's own fingerprints, used to prove the compiled contract still matches the deployment */
+  fingerprints: { blueprintCompiledCodeSha256?: string; appliedScriptSha256?: string };
 };
 
 const HEX56 = /^[0-9a-f]{56}$/;
@@ -26,7 +33,7 @@ type Env = Record<string, string | undefined>;
 function projectIdFromEnvFiles(repoRoot: string): string | undefined {
   for (const f of [path.join(repoRoot, "app", ".env.local"), path.join(repoRoot, ".env.local")]) {
     let text: string;
-    try { text = fs.readFileSync(f, "utf8"); } catch { continue; }
+    try { text = fs.readFileSync(/*turbopackIgnore: true*/ f, "utf8"); } catch { continue; }
     for (const raw of text.split(/\r?\n/)) {
       const line = raw.trim();
       if (line.startsWith("#")) continue;
@@ -55,7 +62,7 @@ export function loadServerChainConfig(env: Env = process.env, cwd: string = proc
   if (!file) throw new ChainConfigError(`Deployment manifest deployments/${name}.json was not found. Run \`npm run cardano:derive -- --dev\` from app/ first.`);
 
   let m: Record<string, any>;
-  try { m = JSON.parse(fs.readFileSync(file, "utf8")); } catch { throw new ChainConfigError(`deployments/${name}.json is not valid JSON.`); }
+  try { m = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8")); } catch { throw new ChainConfigError(`deployments/${name}.json is not valid JSON.`); }
   if (m.network !== "preprod") throw new ChainConfigError(`deployment "${name}" is for ${String(m.network)}; only Preprod is supported.`);
   if (typeof m.policyId !== "string" || !HEX56.test(m.policyId)) throw new ChainConfigError(`deployment "${name}" has no valid policyId.`);
   if (typeof m.scriptAddress !== "string" || !m.scriptAddress.startsWith("addr_test1")) throw new ChainConfigError(`deployment "${name}" has no valid Preprod scriptAddress.`);
@@ -70,21 +77,79 @@ export function loadServerChainConfig(env: Env = process.env, cwd: string = proc
   if (!id || /^preprodX+$/i.test(id)) throw new ChainConfigError("BLOCKFROST_PROJECT_ID is not set. Put it in app/.env.local and restart the dev server.");
   if (!id.startsWith("preprod")) throw new ChainConfigError("BLOCKFROST_PROJECT_ID is not a Preprod project (it must start with \"preprod\").");
 
-  return { network: "preprod", policyId: m.policyId, scriptAddress: m.scriptAddress, roles, blockfrostProjectId: id };
+  return {
+    network: "preprod", policyId: m.policyId, scriptAddress: m.scriptAddress, roles, blockfrostProjectId: id, repoRoot,
+    fingerprints: { blueprintCompiledCodeSha256: m.blueprintCompiledCodeSha256, appliedScriptSha256: m.appliedScriptSha256 },
+  };
 }
 
-let singleton: { api: ChainApi; secret: string } | null = null;
+/**
+ * Loads the compiled contract, applies the deployment's registry and PROVES it reproduces the manifest's
+ * policy id, script address and fingerprints. Only then can the server build transactions for wallets.
+ * (The browser never receives the contract: it only ever sees unsigned transactions.)
+ */
+export function loadSigningMaterial(cfg: ServerChainConfig): { appliedCode: string } {
+  const file = path.join(cfg.repoRoot, "contracts", "cardano", "plutus.json");
+  let bp: Blueprint;
+  try { bp = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8")); } catch { throw new ChainConfigError("contracts/cardano/plutus.json was not found next to the deployment, so wallet transactions cannot be built."); }
+  const registry = normalizeRegistry(Object.fromEntries(ROLES.map((r) => [r, [cfg.roles[r]]])) as Registry);
+  const compiled = lotTrackerCode(bp);
+  const script = deriveScript(compiled, registry);
+  const sha = (x: string) => createHash("sha256").update(x).digest("hex");
+  const problems: string[] = [];
+  if (cfg.fingerprints.blueprintCompiledCodeSha256 && sha(compiled) !== cfg.fingerprints.blueprintCompiledCodeSha256) problems.push("the compiled contract changed since the deployment was derived");
+  if (cfg.fingerprints.appliedScriptSha256 && sha(script.appliedCode) !== cfg.fingerprints.appliedScriptSha256) problems.push("the applied script differs from the manifest");
+  if (script.policyId !== cfg.policyId) problems.push("the recomputed policy id differs from the manifest");
+  if (script.scriptAddress !== cfg.scriptAddress) problems.push("the recomputed script address differs from the manifest");
+  if (problems.length) throw new ChainConfigError(`The deployment is inconsistent (${problems.join("; ")}). Re-run \`npm run cardano:derive\`.`);
+  return { appliedCode: script.appliedCode };
+}
 
-/** One API (and one cache) per server process. Config problems throw ChainConfigError and are retried on the next request. */
-export function getChainApi(): { api: ChainApi; secret: string } {
+export type ChainServer = {
+  api: ChainApi;
+  /** the Blockfrost project id: only ever used to redact it from messages */
+  secret: string;
+  /** present when the server can build transactions for a wallet to sign; otherwise `txError` says why not */
+  tx: { reader: TxReader; ctx: TxContext } | null;
+  txError: string | null;
+};
+
+let singleton: ChainServer | null = null;
+
+/** One server (and one cache) per process. Config problems throw ChainConfigError and are retried on the next request. */
+export function getChainServer(): ChainServer {
   if (singleton) return singleton;
   const cfg = loadServerChainConfig();
+  const reader = new StrictBlockfrost({ projectId: cfg.blockfrostProjectId });
+  const roleKeys = cfg.roles;
+
+  let tx: ChainServer["tx"] = null;
+  let txError: string | null = null;
+  try {
+    const { appliedCode } = loadSigningMaterial(cfg);
+    tx = {
+      reader,
+      ctx: {
+        policyId: cfg.policyId, scriptAddress: cfg.scriptAddress, appliedCode, roleKeys,
+        evaluator: new BlockfrostProvider(cfg.blockfrostProjectId), // script evaluation only; reads go through the strict client
+        secret: createHash("sha256").update(`teatrail-submit-v1:${cfg.blockfrostProjectId}`).digest("hex"),
+      },
+    };
+  } catch (e) {
+    txError = e instanceof ChainConfigError ? e.message : "Wallet transactions are not available on this server.";
+  }
+
   singleton = {
     secret: cfg.blockfrostProjectId,
-    api: createChainApi({
-      reader: new StrictBlockfrost({ projectId: cfg.blockfrostProjectId }),
-      ctx: { policyId: cfg.policyId, scriptAddress: cfg.scriptAddress, roleKeys: cfg.roles },
-    }),
+    api: createChainApi({ reader, ctx: { policyId: cfg.policyId, scriptAddress: cfg.scriptAddress, roleKeys }, writable: tx !== null, writeError: txError }),
+    tx,
+    txError,
   };
   return singleton;
+}
+
+/** Read-only view of the server (kept for the read routes). */
+export function getChainApi(): { api: ChainApi; secret: string } {
+  const { api, secret } = getChainServer();
+  return { api, secret };
 }

@@ -6,7 +6,8 @@ import { getSource } from "@/lib/data";
 import { nextStage } from "@/lib/rules";
 import { ROLE_FOR_STAGE } from "@/lib/types";
 import { useLots } from "@/lib/useLots";
-import { useParty } from "@/lib/useParty";
+import { isChainMode } from "@/lib/data";
+import { useParty, useWriteGate } from "@/lib/useParty";
 
 export default function CheckpointPage() {
   const { party } = useParty();
@@ -18,6 +19,7 @@ export default function CheckpointPage() {
 
   const lot = lots?.find((l) => l.lotName === selected) ?? lots?.find((l) => l.stage !== "Exported");
   const next = lot ? nextStage(lot.stage) : null;
+  const gate = useWriteGate(next ? ROLE_FOR_STAGE[next] : null);
 
   async function submit() {
     if (!lot) return;
@@ -82,9 +84,10 @@ export default function CheckpointPage() {
                     <input className="input" value={note} onChange={(e) => setNote(e.target.value)}
                       placeholder="e.g. Orthodox rolling, fired 6h" />
                   </div>
-                  <button className="btn w-full" onClick={submit} disabled={busy}>
-                    {busy ? "Signing…" : `Sign as ${party.name}`}
+                  <button className="btn w-full" onClick={submit} disabled={busy || !gate.ready}>
+                    {busy ? "Signing…" : isChainMode() ? "Sign with my wallet" : `Sign as ${party.name}`}
                   </button>
+                  {!gate.ready && <p className="text-xs text-muted">{gate.reason}</p>}
                 </>
               )
             )}
