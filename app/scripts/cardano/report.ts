@@ -62,10 +62,25 @@ function aiken(): { declared: number; ran: string } {
   let declared = 0;
   const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith(".ak")) declared += (fs.readFileSync(p, "utf8").match(/^test /gm) ?? []).length; } };
   for (const d of ["validators", "lib"]) { const p = path.join(root, "contracts", "cardano", d); if (fs.existsSync(p)) walk(p); }
-  const r = spawnSync("aiken", ["check"], { cwd: path.join(root, "contracts", "cardano"), encoding: "utf8" });
-  if (r.error) return { declared, ran: "NOT RUN: `aiken` is not installed on the machine that generated this report" };
-  const m = /(\d+) tests?[^\n]*?(\d+) passed[^\n]*?(\d+) failed/i.exec(`${r.stdout}\n${r.stderr}`);
-  return { declared, ran: r.status === 0 ? `ran: exit 0${m ? ` (${m[0]})` : ""}` : "ran: FAILED" };
+  const dir = path.join(root, "contracts", "cardano");
+  const summary = (out: string) => /Summary (\d+) checks?, (\d+) errors?, (\d+) warnings?/.exec(out)?.[0] ?? "";
+  // 1) aiken on the PATH
+  const r = spawnSync("aiken", ["check"], { cwd: dir, encoding: "utf8" });
+  if (!r.error) {
+    const sm = summary(`${r.stdout}\n${r.stderr}`);
+    return { declared, ran: r.status === 0 ? `ran: exit 0${sm ? ` (${sm})` : ""}` : `ran: FAILED${sm ? ` (${sm})` : ""}` };
+  }
+  // 2) a Linux build inside WSL: set AIKEN_WSL_BIN to its path inside WSL (optionally AIKEN_WSL_DISTRO).
+  //    Runs on a COPY of the contract so the repository gets no build output.
+  const bin = process.env.AIKEN_WSL_BIN;
+  if (bin) {
+    const wslPath = dir.replace(/^([A-Za-z]):/, (_m, d: string) => `/mnt/${d.toLowerCase()}`).split("\\").join("/");
+    const script = `A="${bin}"; T=$(mktemp -d); cp -r "${wslPath}/." "$T/"; cd "$T" && "$A" check 2>&1 | tail -3\n`;
+    const w = spawnSync("wsl.exe", ["-d", process.env.AIKEN_WSL_DISTRO ?? "Ubuntu-24.04", "--", "bash"], { input: script, encoding: "utf8" });
+    const sm = summary(String(w.stdout ?? "").split(String.fromCharCode(0)).join(""));
+    if (sm) return { declared, ran: /, 0 errors/.test(sm) ? `ran in WSL: ${sm}` : `ran in WSL: FAILED (${sm})` };
+  }
+  return { declared, ran: "NOT RUN: `aiken` is not runnable on the machine that generated this report (set AIKEN_WSL_BIN to a Linux build inside WSL to run it)" };
 }
 
 function evidence(): string[] {

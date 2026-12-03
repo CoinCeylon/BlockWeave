@@ -57,4 +57,4 @@ npm run cardano:report                                      # offline: rebuilds 
 
 - A real Lace wallet signing in the browser (the flow is tested offline with a throwaway wallet that returns what CIP-30 returns).
 - A real Midnight result behind the Sold step.
-- The Aiken tests were last run at D1 (12 checks); the machine that generated the current test report had no `aiken`, so it only counts the declarations.
+- Aiken: the 12 contract checks pass (Aiken v1.1.24+bacbeb3, run in WSL on 3 Dec 2026) and a rebuilt blueprint is byte-identical to the committed `plutus.json`. These are contract unit tests, not on-chain evidence.

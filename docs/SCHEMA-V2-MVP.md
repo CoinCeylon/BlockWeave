@@ -46,7 +46,7 @@ State: exact groups per stage, nothing later filled early, everything earlier pr
 
 v1 today: 146 bytes, about 2.35 ADA. "Typical" uses the spec's demo values; "worst case" fills every text field to the 96-byte cap and every number to its 10^15 cap. Even the worst case is about 21% of the 16 KiB transaction limit for the datum alone. **Reading:** the datum size is not the blocker. The funding rules are: a worst-case Exported output locks about 20 tADA, so the dev wallets (15 tADA each) and the mint seed minimum (10 tADA) need re-checking if long values are allowed.
 
-**Not measured:** total transaction size (it also carries the script and inputs), script execution memory and steps, and fees. These need the compiled v2 validator and are blocked until Aiken can run (see the checklist).
+**Not measured:** total transaction size (it also carries the script and inputs), script execution memory and steps, and fees. These need the compiled v2 validator and wait for the v2 contract (Aiken now runs in WSL).
 
 ## 5. Open decisions (need an owner before contract work)
 
@@ -55,4 +55,4 @@ v1 today: 146 bytes, about 2.35 ADA. "Typical" uses the spec's demo values; "wor
 3. `note` dropped from the datum, or kept off chain inside the committed payload.
 4. Where public payloads live (digests need a store). Proposed for the MVP: a server-side store keyed by digest, public read route, journal for pending transactions. The restricted evidence store is out.
 5. Rounding rule, bounds (96-byte text cap) and the participant id to key hash mapping.
-6. Who runs Aiken v1.1.24 (see the blocker in the checklist).
+6. Aiken v1.1.24 now runs inside WSL Ubuntu on the Cardano machine (the Windows build is blocked by Application Control), so contract work is possible. The team should know the contract is built and tested there.
