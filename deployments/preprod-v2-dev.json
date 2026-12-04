@@ -1,0 +1,20 @@
+{
+  "network": "preprod",
+  "schemaVersion": 2,
+  "blueprintFile": "plutus.v2.json",
+  "aikenVersion": "v1.1.24+bacbeb3",
+  "plutusVersion": "v3",
+  "sourceCommit": "1f742bf015527ed92f6fdcf27e7a5ad37471f090",
+  "sourceDirty": false,
+  "blueprintCompiledCodeSha256": "bcc152110af959148c4e2d6d1489887d8d19237fe2662902194ba3b705c0f343",
+  "appliedScriptSha256": "9d01a09f8b6ef51d8c82cbfa9fa1bcf855c2761731980b93f6a5449deb8abf8c",
+  "policyId": "ff363d0662f20d8021270482ba8a611331283cbd1fa547ba0a27b5eb",
+  "scriptAddress": "addr_test1wrlnv0gxvteqmqppyuzg9w52vyfnz2puh50623a6pgnmt6ccwlsua",
+  "roles": {
+    "estate": "4021d3c8891f2746df715f8aa712a170b9d9794cdec955ef42f7e337",
+    "factory": "7b66d3687cee7614da46b43a4ca70e918b2805a46b5f3141eafaaef6",
+    "broker": "2feed521e8f3630d4f816835c891ad367684d1b4940498a3ae1a66ed",
+    "auctioneer": "e9ab669178aaa0d4a50d3d02d38b879bc3efe465d7857106f8cb18e2",
+    "exporter": "66ebe8f00aca3f12f3c3ac632f1a4724314059a361cf5cadbe233e1a"
+  }
+}

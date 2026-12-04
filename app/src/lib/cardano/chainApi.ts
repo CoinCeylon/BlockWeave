@@ -46,7 +46,7 @@ export function partiesFromRoles(roleKeys: Record<RoleName, string>): Party[] {
 }
 
 /** Caches successes for `ttlMs`; concurrent callers share one request; failures are never cached. */
-class TtlCache<V> {
+export class TtlCache<V> {
   private hits = new Map<string, { at: number; value: V }>();
   private flying = new Map<string, Promise<V>>();
   /** forget cached successes (a write just changed the chain); in-flight reads finish but are not kept */
@@ -100,6 +100,7 @@ export function httpError(e: unknown, secrets: string[] = []): { status: number;
   if (e instanceof TxRequestError) return { status: e.status, error: clean(e.message) };
   if (e instanceof ChainViewError) return { status: 422, error: clean(e.message) };
   const name = (e as { constructor?: { name?: string } })?.constructor?.name;
+  if (name === "PayloadCorruptError") return { status: 422, error: clean(String((e as Error).message)) };
   if (name === "BlockfrostError") {
     // a 4xx from the submit endpoint is the node refusing the transaction (not a problem with our key or rate limit)
     const st = (e as { status?: number }).status;

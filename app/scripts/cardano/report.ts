@@ -24,6 +24,7 @@ const WHAT: Record<string, string> = {
   "codecs": "Datum and redeemer encodings, limits, round trips",
   "canonicalV2": "RFC 8785 canonical JSON against the RFC own examples, SHA-256 vectors and the domain-separated digest",
   "envelopeV2": "Schema v2 checkpoint envelope: pinned digest vectors, wire mapping, every field bound by the digest, verification against the datum, memory and file payload stores",
+  "routesV2": "Schema v2 HTTP handlers on the real v2 validator: whole journey, refusals, payload stored first, tampered and missing payloads, config",
   "buildersV2": "Schema v2 builders on the real v2 validator: mint + four checkpoints, sizes and fees, refusals, safety re-read, and a differential test of the TypeScript rule mirror against the validator",
   "codecsV2": "Schema v2 codec (branch a/schema-v2): decodes Aiken own CBOR of the v2 fixtures, byte-identical encoding, caps, strict decoding, well-formedness",
   "fundRunner": "Dev-wallet funding orchestration and its failure paths",

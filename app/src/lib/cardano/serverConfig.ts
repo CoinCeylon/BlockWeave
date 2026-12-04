@@ -20,7 +20,18 @@ export type ServerChainConfig = {
   repoRoot: string;
   /** the manifest's own fingerprints, used to prove the compiled contract still matches the deployment */
   fingerprints: { blueprintCompiledCodeSha256?: string; appliedScriptSha256?: string };
+  /** 1 (the minted v1 deployment) or 2 (schema v2, a different script) */
+  schemaVersion: 1 | 2;
+  /** the blueprint file under contracts/cardano that this deployment was derived from */
+  blueprintFile: string;
+  /** the deployment manifest's name, e.g. preprod-dev */
+  deploymentName: string;
 };
+
+/** Which deployment to load: v1 reads TEATRAIL_DEPLOYMENT (default preprod-dev); v2 reads TEATRAIL_DEPLOYMENT_V2 (default preprod-v2-dev). */
+export type ConfigTarget = { schema: 1 | 2; nameVar: string; defaultName: string };
+export const V1_TARGET: ConfigTarget = { schema: 1, nameVar: "TEATRAIL_DEPLOYMENT", defaultName: "preprod-dev" };
+export const V2_TARGET: ConfigTarget = { schema: 2, nameVar: "TEATRAIL_DEPLOYMENT_V2", defaultName: "preprod-v2-dev" };
 
 const HEX56 = /^[0-9a-f]{56}$/;
 
@@ -47,9 +58,9 @@ function projectIdFromEnvFiles(repoRoot: string): string | undefined {
 }
 
 /** Reads deployments/<name>.json (searching upward from cwd) and the Blockfrost key. Throws ChainConfigError with a fix. */
-export function loadServerChainConfig(env: Env = process.env, cwd: string = process.cwd()): ServerChainConfig {
-  const name = (env.TEATRAIL_DEPLOYMENT ?? "preprod-dev").trim();
-  if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(name)) throw new ChainConfigError("TEATRAIL_DEPLOYMENT must be a plain deployment name such as preprod-dev.");
+export function loadServerChainConfig(env: Env = process.env, cwd: string = process.cwd(), target: ConfigTarget = V1_TARGET): ServerChainConfig {
+  const name = (env[target.nameVar] ?? target.defaultName).trim();
+  if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(name)) throw new ChainConfigError(`${target.nameVar} must be a plain deployment name such as ${target.defaultName}.`);
 
   let file: string | null = null;
   let dir = cwd;
@@ -63,6 +74,8 @@ export function loadServerChainConfig(env: Env = process.env, cwd: string = proc
 
   let m: Record<string, any>;
   try { m = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8")); } catch { throw new ChainConfigError(`deployments/${name}.json is not valid JSON.`); }
+  const manifestSchema = m.schemaVersion === 2 ? 2 : 1;
+  if (manifestSchema !== target.schema) throw new ChainConfigError(`deployment "${name}" is schema v${manifestSchema}, but this server part needs schema v${target.schema}.`);
   if (m.network !== "preprod") throw new ChainConfigError(`deployment "${name}" is for ${String(m.network)}; only Preprod is supported.`);
   if (typeof m.policyId !== "string" || !HEX56.test(m.policyId)) throw new ChainConfigError(`deployment "${name}" has no valid policyId.`);
   if (typeof m.scriptAddress !== "string" || !m.scriptAddress.startsWith("addr_test1")) throw new ChainConfigError(`deployment "${name}" has no valid Preprod scriptAddress.`);
@@ -80,6 +93,8 @@ export function loadServerChainConfig(env: Env = process.env, cwd: string = proc
   return {
     network: "preprod", policyId: m.policyId, scriptAddress: m.scriptAddress, roles, blockfrostProjectId: id, repoRoot,
     fingerprints: { blueprintCompiledCodeSha256: m.blueprintCompiledCodeSha256, appliedScriptSha256: m.appliedScriptSha256 },
+    schemaVersion: manifestSchema, deploymentName: name,
+    blueprintFile: typeof m.blueprintFile === "string" && /^[A-Za-z0-9._-]+\.json$/.test(m.blueprintFile) ? m.blueprintFile : "plutus.json",
   };
 }
 
@@ -89,9 +104,9 @@ export function loadServerChainConfig(env: Env = process.env, cwd: string = proc
  * (The browser never receives the contract: it only ever sees unsigned transactions.)
  */
 export function loadSigningMaterial(cfg: ServerChainConfig): { appliedCode: string } {
-  const file = path.join(cfg.repoRoot, "contracts", "cardano", "plutus.json");
+  const file = path.join(cfg.repoRoot, "contracts", "cardano", cfg.blueprintFile);
   let bp: Blueprint;
-  try { bp = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8")); } catch { throw new ChainConfigError("contracts/cardano/plutus.json was not found next to the deployment, so wallet transactions cannot be built."); }
+  try { bp = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8")); } catch { throw new ChainConfigError(`contracts/cardano/${cfg.blueprintFile} was not found next to the deployment, so wallet transactions cannot be built.`); }
   const registry = normalizeRegistry(Object.fromEntries(ROLES.map((r) => [r, [cfg.roles[r]]])) as Registry);
   const compiled = lotTrackerCode(bp);
   const script = deriveScript(compiled, registry);

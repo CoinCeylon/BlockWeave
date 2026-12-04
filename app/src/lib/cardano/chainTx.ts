@@ -101,7 +101,7 @@ function tokenOk(secret: string, txHash: string, token: unknown): boolean {
 
 // ---- wallet UTxO shape -----------------------------------------------------
 
-function shape(utxos: UTxO[], policy: PrepPolicy, who: string): { collateral: UTxO; spend: UTxO; spendable: UTxO[] } {
+export function shape(utxos: UTxO[], policy: PrepPolicy, who: string): { collateral: UTxO; spend: UTxO; spendable: UTxO[] } {
   const prep = assessPrep(utxos, policy);
   if (prep.status === "split")
     throw new TxRequestError(

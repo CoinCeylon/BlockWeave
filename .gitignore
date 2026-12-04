@@ -39,3 +39,6 @@ contracts/cardano/aiken-compile.lock
 .agents/
 .impeccable/config.local.json
 .taste-skill/
+
+# Schema v2 public payload store (demo server). NOT rebuildable from the chain: deleting it makes those checkpoints show as unavailable
+.data/

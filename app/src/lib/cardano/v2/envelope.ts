@@ -94,6 +94,13 @@ const GROUPS: Record<Stage, Table> = {
   ]),
 };
 
+/** One field of a stage's wire form, for building forms: the key the client sends, its kind, and the fixed value if it is a constant. */
+export type WireField = { key: string; kind: Kind | "constant"; constant?: string };
+export function wireFieldsOf(stage: Stage): WireField[] {
+  const t = GROUPS[stage];
+  return [...t.rows.map(([, wire, kind]) => ({ key: wire, kind })), ...Object.entries(t.constants).map(([key, constant]) => ({ key, kind: "constant" as const, constant }))];
+}
+
 /** the id field that names the participant who signed each stage */
 const PARTICIPANT_KEY: Record<Stage, string> = { Harvested: "estateId", Processed: "factoryId", Brokered: "brokerId", Sold: "auctioneerId", Exported: "exporterId" };
 
