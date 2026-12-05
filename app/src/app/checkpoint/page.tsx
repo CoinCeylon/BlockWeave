@@ -18,9 +18,9 @@ function LotOption({ l, on, onPick }: { l: LotWithHistory; on: boolean; onPick: 
       type="button"
       aria-pressed={on}
       onClick={() => onPick(l.lotName)}
-      className={`card-link flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-left ${on ? "border-leaf bg-leaf-soft/50" : "border-line bg-paper"}`}
+      className={`card-link flex w-full items-center gap-3 rounded-ctl border px-3.5 py-3 text-left ${on ? "border-maroon bg-sheet shadow-[0_0_0_1px_var(--maroon)]" : "border-rule bg-sheet"}`}
     >
-      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${on ? "border-leaf bg-leaf text-white" : "border-line-strong"}`}>
+      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${on ? "border-maroon bg-maroon text-maroon-ink" : "border-rule-2"}`}>
         {on && <CheckIcon className="h-3 w-3" />}
       </span>
       <span className="min-w-0 flex-1">
@@ -68,11 +68,10 @@ export default function CheckpointPage() {
   const NextIcon = next ? STAGE_ICON[next] : null;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="wrap max-w-5xl space-y-8 py-8 sm:py-12">
       <header>
-        <p className="eyebrow text-gold">Checkpoint</p>
-        <h1 className="display mt-2 text-3xl sm:text-4xl">Sign your step</h1>
-        <p className="mt-2 max-w-xl text-muted">
+        <h1 className="display text-[clamp(2.2rem,5vw,3.75rem)]">Sign your step</h1>
+        <p className="lede mt-4">
           Each party signs its own step. The contract only accepts the right role, in the right order, and nobody can
           edit a step afterwards.
         </p>
@@ -84,9 +83,9 @@ export default function CheckpointPage() {
           {lots && (
             <>
               <div className="space-y-2">
-                <h2 className="eyebrow">Waiting on you <span className="num text-ink">· {yours.length}</span></h2>
+                <h2 className="field">Waiting on you <span className="num text-ink">· {yours.length}</span></h2>
                 {yours.length === 0 ? (
-                  <p className="card-quiet p-4 text-sm text-muted">
+                  <p className="panel-quiet p-4 text-sm text-muted">
                     Nothing needs the {ROLE_LABEL[party.role].toLowerCase()} right now.
                   </p>
                 ) : (
@@ -95,7 +94,7 @@ export default function CheckpointPage() {
               </div>
               {others.length > 0 && (
                 <div className="space-y-2">
-                  <h2 className="eyebrow">Other lots</h2>
+                  <h2 className="field">Other lots</h2>
                   {others.map((l) => <LotOption key={l.lotName} l={l} on={l.lotName === lot?.lotName} onPick={setSelected} />)}
                 </div>
               )}
@@ -104,19 +103,19 @@ export default function CheckpointPage() {
         </section>
 
         {lot && (
-          <section className="card h-fit space-y-5 md:sticky md:top-24" aria-live="polite">
+          <section className="sheet h-fit space-y-5 p-5 sm:p-6 md:sticky md:top-24" aria-live="polite">
             <div>
               <p className="text-sm text-muted">{lot.estateName}</p>
-              <p className="font-display text-xl font-semibold">{lot.region} {lot.grade}</p>
+              <p className="headline text-2xl">{lot.region} <span className="text-maroon">{lot.grade}</span></p>
             </div>
             <StageBar stage={lot.stage} labels />
 
             {next && NextIcon ? (
-              <div className="flex items-center gap-3 rounded-xl bg-cream p-3.5">
+              <div className="tint-light flex items-center gap-3 rounded-ctl p-3.5">
                 <StageBadge stage={lot.stage} size="md" />
                 <ArrowRightIcon className="h-4 w-4 shrink-0 text-muted" />
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-leaf text-white">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-maroon text-maroon-ink">
                     <NextIcon className="h-4 w-4" />
                   </span>
                   <span className="min-w-0">

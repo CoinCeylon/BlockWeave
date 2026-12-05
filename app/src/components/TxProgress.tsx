@@ -18,22 +18,22 @@ export function TxProgress() {
   const done = p.phase === "done";
   const finished = done || failed;
   const at = done ? STEPS.length : STEPS.findIndex((s) => s.phase === p.phase);
-  const tone = failed ? "border-danger-line bg-danger-soft text-danger" : done ? "border-leaf/30 bg-leaf-soft text-leaf-deep" : "border-line bg-paper text-ink";
+  const tone = failed ? "border-danger-line bg-danger-soft text-danger" : done ? "border-ok/30 bg-ok-soft text-ok" : "border-rule-2 bg-sheet text-ink";
 
   return (
-    <div className="mx-auto mt-4 w-full max-w-6xl px-4 sm:px-6">
-      <div role="status" aria-live="polite" className={`enter rounded-2xl border px-4 py-3.5 text-sm ${tone}`} style={{ boxShadow: "var(--shadow-card)" }}>
+    <div className="wrap mt-4">
+      <div role="status" aria-live="polite" className={`enter rounded-doc border px-4 py-3.5 text-sm ${tone}`} style={{ boxShadow: "var(--shadow-sheet)" }}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1 space-y-2.5">
             <p className="font-medium">{p.text}</p>
             {!failed && (
               <ol className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
                 {STEPS.map((s, i) => (
-                  <li key={s.phase} className={`flex items-center gap-1.5 ${i < at ? "text-leaf" : i === at ? "font-medium text-ink" : "text-muted"}`}>
+                  <li key={s.phase} className={`flex items-center gap-1.5 ${i < at ? "text-ok" : i === at ? "font-medium text-ink" : "text-muted"}`}>
                     {i < at ? (
                       <CheckIcon className="h-3.5 w-3.5" />
                     ) : (
-                      <span className={`h-2 w-2 rounded-full ${i === at ? "pulse-dot bg-leaf" : "bg-line-strong"}`} />
+                      <span className={`h-2 w-2 rounded-full ${i === at ? "pulse-dot bg-maroon" : "bg-rule-2"}`} />
                     )}
                     {s.label}
                   </li>

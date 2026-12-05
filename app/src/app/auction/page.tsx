@@ -33,10 +33,10 @@ function PhaseSteps({ auction }: { auction: AuctionState | null }) {
     <ol className="flex gap-1.5" aria-label={auction ? `Auction phase: ${PHASES[Math.max(at, 0)]}${noSale ? ", no sale" : ""}` : "No auction yet"}>
       {PHASES.map((p, i) => (
         <li key={p} className="flex-1" aria-current={i === at ? "step" : undefined}>
-          <div className="h-1 overflow-hidden rounded-full bg-white/15">
-            <div className={`h-full rounded-full origin-left transition-transform duration-300 ease-out ${noSale && i === 2 ? "bg-white/50" : "bg-white"} ${i <= at ? "scale-x-100" : "scale-x-0"}`} />
+          <div className="h-1 overflow-hidden rounded-full bg-maroon-ink/15">
+            <div className={`h-full rounded-full origin-left transition-transform duration-300 ease-out ${noSale && i === 2 ? "bg-maroon-ink/50" : "bg-maroon-ink"} ${i <= at ? "scale-x-100" : "scale-x-0"}`} />
           </div>
-          <p className={`mt-1.5 text-[11px] ${i === at ? "font-semibold text-white" : "text-white/55"}`}>
+          <p className={`mt-1.5 text-[11px] ${i === at ? "font-semibold text-maroon-ink" : "text-maroon-soft/80"}`}>
             {i === 2 && noSale ? "Closed · no sale" : p}
           </p>
         </li>
@@ -113,13 +113,12 @@ export default function AuctionPage() {
   const explain = !auction ? EXPLAIN.NONE : noSale ? EXPLAIN.NO_SALE : EXPLAIN[auction.phase];
 
   return (
-    <div className="space-y-8">
+    <div className="wrap space-y-8 py-8 sm:py-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow text-gold">Auction · Midnight</p>
-          <h1 className="display mt-2 text-3xl sm:text-4xl">Sealed-bid auction</h1>
-          <p className="mt-2 max-w-2xl text-muted">
-            Buyers bid without seeing each other. A zero-knowledge proof checks every bid is above the reserve, and when
+          <h1 className="display text-[clamp(2.2rem,5vw,3.75rem)]">Sealed-bid auction</h1>
+          <p className="lede mt-4">
+            Runs on Midnight. Buyers bid without seeing each other. A zero-knowledge proof checks every bid is above the reserve, and when
             it closes only the winner and the winning price are revealed.
           </p>
         </div>
@@ -138,20 +137,19 @@ export default function AuctionPage() {
       </header>
 
       {candidates.length === 0 ? (
-        <div className="card-quiet text-center">
+        <div className="panel-quiet text-center">
           <GavelIcon className="mx-auto h-6 w-6 text-muted" />
           <p className="mt-2 font-medium">No lots ready for auction</p>
           <p className="mt-1 text-sm text-muted">A lot comes here once the broker has signed it (stage Brokered).</p>
           <Link href="/checkpoint" className="btn-ghost mt-4">Go to checkpoints</Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
-          <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-start">
             {/* ---------- public ledger: what anyone can see ---------- */}
-            <section className="relative overflow-hidden rounded-2xl bg-leaf-deep p-6 text-white" style={{ boxShadow: "var(--shadow-lift)" }} aria-label="Public state">
+            <section className="cover relative overflow-hidden rounded-doc p-6 sm:p-8 lg:col-start-1 lg:row-start-1" style={{ boxShadow: "var(--shadow-lift)" }} aria-label="Public state">
               <div className="flex items-center justify-between gap-3">
-                <p className="eyebrow inline-flex items-center gap-1.5 text-white/60"><EyeIcon className="h-3.5 w-3.5" /> What the world sees</p>
-                {lot && <span className="text-xs text-white/60">{lot.region} · {lot.grade}</span>}
+                <p className="field inline-flex items-center gap-1.5 text-maroon-soft"><EyeIcon className="h-3.5 w-3.5" /> What the world sees</p>
+                {lot && <span className="text-xs text-maroon-soft">{lot.region} · {lot.grade}</span>}
               </div>
 
               <div className="mt-5">
@@ -161,58 +159,58 @@ export default function AuctionPage() {
               <div className="mt-8 min-h-[7.5rem]" aria-live="polite">
                 {!auction && (
                   <>
-                    <p className="text-sm text-white/60">Status</p>
-                    <p className="display mt-1 text-3xl text-white">Not open yet</p>
+                    <p className="text-sm text-maroon-soft">Status</p>
+                    <p className="headline mt-1 text-3xl text-maroon-ink">Not open yet</p>
                   </>
                 )}
                 {auction?.phase === "BIDDING" && (
                   <>
-                    <p className="text-sm text-white/60">Sealed bids so far</p>
-                    <p className="display mt-1 text-5xl text-white"><NumberFlow value={auction.bidCount} /></p>
-                    <p className="num mt-2 text-sm text-white/70">Reserve {lkr(auction.reservePriceLkr)}</p>
+                    <p className="text-sm text-maroon-soft">Sealed bids so far</p>
+                    <p className="num mt-1 font-mono text-5xl font-semibold text-[#8fe0b3]"><NumberFlow value={auction.bidCount} /></p>
+                    <p className="num mt-2 text-sm text-maroon-soft">Reserve {lkr(auction.reservePriceLkr)}</p>
                   </>
                 )}
                 {auction?.phase === "REVEAL" && (
                   <>
-                    <p className="text-sm text-white/60">Current price</p>
-                    <p className="display mt-1 text-4xl text-white sm:text-5xl">
+                    <p className="text-sm text-maroon-soft">Current price</p>
+                    <p className="num mt-1 font-mono text-[clamp(2rem,4.5vw,3.1rem)] font-semibold tracking-tight text-[#8fe0b3]">
                       <NumberFlow value={auction.thresholdLkr} prefix="LKR " format={{ useGrouping: true }} trend={-1} />
-                      <span className="ml-1 text-xl text-white/60">/kg</span>
+                      <span className="ml-1 font-sans text-lg font-normal text-maroon-soft">/kg</span>
                     </p>
-                    <p className="num mt-2 text-sm text-white/70">Reserve {lkr(auction.reservePriceLkr)} · {auction.bidCount} sealed bids</p>
+                    <p className="num mt-2 text-sm text-maroon-soft">Reserve {lkr(auction.reservePriceLkr)} · {auction.bidCount} sealed bids</p>
                   </>
                 )}
                 {auction?.phase === "CLOSED" && auction.winner && (
                   <div className="enter">
-                    <p className="inline-flex items-center gap-1.5 text-sm text-white/60"><CheckIcon className="h-3.5 w-3.5" /> Winner</p>
-                    <p className="mt-1 text-lg font-medium text-white">{bidderLabel(auction.winner)}</p>
-                    <p className="display mt-1 text-4xl text-white sm:text-5xl">
+                    <p className="inline-flex items-center gap-1.5 text-sm text-maroon-soft"><CheckIcon className="h-3.5 w-3.5" /> Winner</p>
+                    <p className="mt-1 text-lg font-medium text-maroon-ink">{bidderLabel(auction.winner)}</p>
+                    <p className="num mt-1 font-mono text-[clamp(2rem,4.5vw,3.1rem)] font-semibold tracking-tight text-[#8fe0b3]">
                       <NumberFlow value={auction.winningPriceLkr ?? 0} prefix="LKR " format={{ useGrouping: true }} />
-                      <span className="ml-1 text-xl text-white/60">/kg</span>
+                      <span className="ml-1 font-sans text-lg font-normal text-maroon-soft">/kg</span>
                     </p>
                   </div>
                 )}
                 {noSale && (
                   <>
-                    <p className="text-sm text-white/60">Result</p>
-                    <p className="display mt-1 text-3xl text-white">No sale</p>
-                    <p className="num mt-2 text-sm text-white/70">Reserve {lkr(auction!.reservePriceLkr)} was not met</p>
+                    <p className="text-sm text-maroon-soft">Result</p>
+                    <p className="headline mt-1 text-3xl text-maroon-ink">No sale</p>
+                    <p className="num mt-2 text-sm text-maroon-soft">Reserve {lkr(auction!.reservePriceLkr)} was not met</p>
                   </>
                 )}
               </div>
 
-              <p className="mt-6 border-t border-white/10 pt-4 text-sm text-white/70">{explain}</p>
+              <p className="mt-6 border-t border-maroon-ink/15 pt-4 text-sm text-maroon-soft">{explain}</p>
 
               {auction && auction.commitments.length > 0 && (
                 <div className="mt-5">
-                  <p className="eyebrow text-white/50">Sealed bids on chain</p>
+                  <p className="field text-maroon-soft">Sealed bids on chain</p>
                   <ul className="mt-2 space-y-1.5">
                     {auction.commitments.map((c, i) => (
-                      <li key={c.bidder} className="enter flex items-center gap-2.5 rounded-lg bg-white/[0.06] px-3 py-2 font-mono text-xs">
-                        <LockIcon className="h-3.5 w-3.5 shrink-0 text-white/50" />
-                        <span className="shrink-0 text-white/50">#{i + 1}</span>
-                        <span className="min-w-0 flex-1 truncate text-white/80">{c.commitment}</span>
-                        <span className="shrink-0 text-white/50">amount hidden</span>
+                      <li key={c.bidder} className="tint enter flex items-center gap-2.5 rounded-ctl px-3 py-2.5 font-mono text-xs">
+                        <LockIcon className="h-3.5 w-3.5 shrink-0 text-maroon-soft" />
+                        <span className="shrink-0 text-maroon-soft">#{i + 1}</span>
+                        <span className="min-w-0 flex-1 truncate text-maroon-ink/85">{c.commitment}</span>
+                        <span className="shrink-0 text-maroon-soft">amount hidden</span>
                       </li>
                     ))}
                   </ul>
@@ -220,34 +218,10 @@ export default function AuctionPage() {
               )}
             </section>
 
-            {/* ---------- the privacy promise, in one glance ---------- */}
-            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="card-quiet p-4">
-                <p className="eyebrow inline-flex items-center gap-1.5"><EyeIcon className="h-3.5 w-3.5" /> Public</p>
-                <ul className="mt-2 space-y-1 text-sm">
-                  <li>That a bid was placed (a hash)</li>
-                  <li>The reserve and the falling price</li>
-                  <li>The winner and the winning price</li>
-                </ul>
-              </div>
-              <div className="card-quiet p-4">
-                <p className="eyebrow inline-flex items-center gap-1.5"><LockIcon className="h-3.5 w-3.5" /> Never revealed</p>
-                <ul className="mt-2 space-y-1 text-sm">
-                  <li>Any bid amount while bidding</li>
-                  <li>Every losing bid, forever</li>
-                  <li>Who bid what, to competitors</li>
-                </ul>
-              </div>
-            </section>
-          </div>
-
           {/* ---------- actions for the current role ---------- */}
-          <section className="card h-fit space-y-5 lg:sticky lg:top-24">
+          <section className="panel h-fit space-y-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="eyebrow">Your actions</p>
-                <p className="mt-0.5 font-medium">{party.name}</p>
-              </div>
+              <p className="headline text-lg">{party.name}</p>
               {lot && <StageBadge stage={lot.stage} />}
             </div>
 
@@ -270,7 +244,7 @@ export default function AuctionPage() {
                   <LockIcon /> {busy ? "Generating proof…" : "Place sealed bid"}
                 </button>
                 <p className="flex gap-2 text-xs text-muted">
-                  <ShieldIcon className="h-4 w-4 shrink-0 text-leaf" />
+                  <ShieldIcon className="h-4 w-4 shrink-0 text-maroon" />
                   Your amount stays on this device. The chain stores a hash and a proof that it is above the reserve.
                 </p>
               </div>
@@ -373,6 +347,26 @@ export default function AuctionPage() {
               </p>
             )}
           </section>
+
+            {/* ---------- the privacy promise, in one glance ---------- */}
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-start-1 lg:row-start-2">
+              <div className="panel-quiet p-4">
+                <p className="field inline-flex items-center gap-1.5"><EyeIcon className="h-3.5 w-3.5" /> Public</p>
+                <ul className="mt-2 space-y-1 text-sm">
+                  <li>That a bid was placed (a hash)</li>
+                  <li>The reserve and the falling price</li>
+                  <li>The winner and the winning price</li>
+                </ul>
+              </div>
+              <div className="panel-quiet p-4">
+                <p className="field inline-flex items-center gap-1.5"><LockIcon className="h-3.5 w-3.5" /> Never revealed</p>
+                <ul className="mt-2 space-y-1 text-sm">
+                  <li>Any bid amount while bidding</li>
+                  <li>Every losing bid, forever</li>
+                  <li>Who bid what, to competitors</li>
+                </ul>
+              </div>
+            </section>
         </div>
       )}
     </div>

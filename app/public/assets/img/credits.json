@@ -1,0 +1,101 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f97361668.jpg",
+   "files": [
+    "photo-f97361668-500.jpg",
+    "photo-f97361668-960.jpg",
+    "photo-f97361668.jpg"
+   ],
+   "id": "f97361668",
+   "alt": "Haputale, Sri Lanka, Tea plantations in fog 3",
+   "by": "Vyacheslav Argenberg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Haputale,_Sri_Lanka,_Tea_plantations_in_fog_3.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f83665738-960.jpg",
+   "files": [
+    "photo-f83665738-500.jpg",
+    "photo-f83665738-960.jpg"
+   ],
+   "id": "f83665738",
+   "alt": "Sri Lanka, Tea plantations near Nuwara Eliya, Tea estate",
+   "by": "Vyacheslav Argenberg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sri_Lanka,_Tea_plantations_near_Nuwara_Eliya,_Tea_estate.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f161487770-960.jpg",
+   "files": [
+    "photo-f161487770-500.jpg",
+    "photo-f161487770-960.jpg"
+   ],
+   "id": "f161487770",
+   "alt": "Tea-plantation Nuwara Eliya-2567",
+   "by": "Bergentroll",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Tea-plantation_Nuwara_Eliya-2567.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f30922489-960.jpg",
+   "files": [
+    "photo-f30922489-500.jpg",
+    "photo-f30922489-960.jpg"
+   ],
+   "id": "f30922489",
+   "alt": "Plantations de thé dans la région de Nuwara Eliya 2",
+   "by": "Dinkum",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Plantations_de_th%C3%A9_dans_la_r%C3%A9gion_de_Nuwara_Eliya_2.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f90597413-500.jpg",
+   "files": [
+    "photo-f90597413-500.jpg"
+   ],
+   "id": "f90597413",
+   "alt": "Tea leaves in Nuwara Eliya",
+   "by": "MKankesh",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Tea_leaves_in_Nuwara_Eliya.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f11615396-500.jpg",
+   "files": [
+    "photo-f11615396-500.jpg"
+   ],
+   "id": "f11615396",
+   "alt": "Sri Lanka, tea plantation",
+   "by": "High Contrast",
+   "licence": "CC BY-SA 3.0 de",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Sri_Lanka,_tea_plantation.JPG",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f90482374-500.jpg",
+   "files": [
+    "photo-f90482374-500.jpg"
+   ],
+   "id": "f90482374",
+   "alt": "Old tea factory, Elkaduwa, Sri Lanka",
+   "by": "Kishara Buddika",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Old_tea_factory,_Elkaduwa,_Sri_Lanka.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}

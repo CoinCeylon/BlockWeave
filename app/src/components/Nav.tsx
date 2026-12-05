@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { isChainMode } from "@/lib/data";
 import { useParty } from "@/lib/useParty";
 import { useWallet } from "@/lib/useWallet";
-import { LeafIcon, WalletIcon } from "./Icons";
+import { WalletIcon } from "./Icons";
+import { Rosette } from "./Security";
 
 const LINKS = [
   { href: "/", label: "Lots" },
@@ -32,45 +33,42 @@ export function Nav() {
           : { tone: "ok", text: "Live chain data · connect a registered wallet to record steps" };
 
   return (
-    // translucent material: content scrolls underneath the bar instead of the bar eating a fixed strip
-    <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/80 backdrop-blur-xl backdrop-saturate-150 supports-[not(backdrop-filter:blur(1px))]:bg-paper">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2" aria-label="TeaTrail home">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-leaf text-white shadow-sm">
-            <LeafIcon className="h-[18px] w-[18px]" />
-          </span>
-          <span className="font-display text-xl font-semibold tracking-tight text-leaf">TeaTrail</span>
+    <header className="sticky top-0 z-40 border-b border-rule bg-paper/95 backdrop-blur-sm">
+      <div className="wrap flex flex-wrap items-center gap-x-8 gap-y-1 py-2.5 sm:gap-y-2 sm:py-3">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="TeaTrail home">
+          <Rosette className="h-8 w-8 sm:h-10 sm:w-10" layers={[{ R: 140, r: 54, d: 84, stroke: "var(--maroon)", width: 0.6, opacity: 0.9 }, { R: 120, r: 45, d: 30, stroke: "var(--copper)", width: 0.6, opacity: 0.9 }]} />
+          <span className="text-[15px] font-bold uppercase tracking-[0.14em] text-maroon sm:text-[17px]" style={{ fontStretch: "125%" }}>TeaTrail</span>
         </Link>
 
-        <span
-          className={`hidden rounded-full px-2 py-0.5 text-[11px] font-medium sm:inline-flex sm:items-center sm:gap-1.5 ${chain ? "bg-leaf-soft text-leaf-deep" : "bg-gold-soft text-gold"}`}
-          title={chain ? "Reading real lots from the Cardano Preprod test network." : "Fake data stored in this browser. Nothing here is on a blockchain."}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${chain ? "bg-leaf" : "bg-gold"}`} />
-          {chain ? "Cardano Preprod" : "Demo data"}
-        </span>
-
-        <nav className="order-last -mx-1 flex w-full gap-1 overflow-x-auto sm:order-none sm:mx-0 sm:w-auto" aria-label="Main">
+        <nav className="order-last -mx-1 flex w-full gap-1 overflow-x-auto overflow-y-hidden sm:order-none sm:mx-0 sm:w-auto" aria-label="Main">
           {LINKS.map((l) => (
             <Link
               key={l.href}
               href={l.href}
               aria-current={active(l.href) ? "page" : undefined}
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-sm transition-colors duration-150 ${
-                active(l.href) ? "bg-leaf-soft font-medium text-leaf-deep" : "text-muted hover:bg-ink/[0.04] hover:text-ink"
-              }`}
+              className={`relative shrink-0 px-3 py-2 text-sm font-medium transition-colors duration-150 ${active(l.href) ? "text-maroon" : "text-ink-2 hover:text-ink"}`}
             >
               {l.label}
+              <span className={`absolute inset-x-3 bottom-0 h-[2px] bg-maroon transition-transform duration-200 ease-out ${active(l.href) ? "scale-x-100" : "scale-x-0"}`} aria-hidden />
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex min-w-0 items-center gap-3">
+
+        <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
+          <span
+            className={`hidden rounded-doc border px-2 py-1 text-[10.5px] font-semibold uppercase lg:inline-block ${chain ? "border-ok/30 text-ok" : "border-serial/40 text-serial"}`}
+            style={{ letterSpacing: "0.1em" }}
+            title={chain ? "Reading real lots from the Cardano Preprod test network." : "Fake data stored in this browser. Nothing here is on a blockchain."}
+          >
+            {chain ? "Cardano Preprod" : "Specimen data"}
+          </span>
+
           {chain && (
             <div className="flex items-center gap-2 text-xs">
               {connected ? (
                 <>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-leaf-soft px-2.5 py-1 font-medium text-leaf-deep">
-                    <WalletIcon className="h-3.5 w-3.5" />
+                  <span className="inline-flex items-center gap-1.5 rounded-doc border border-rule-2 bg-sheet px-2.5 py-1.5 font-medium">
+                    <WalletIcon className="h-3.5 w-3.5 text-maroon" />
                     {connected.name} · {connected.role ? party.name : "not a registered role"}
                   </span>
                   <button className="btn-quiet text-xs" onClick={disconnect}>Disconnect</button>
@@ -78,7 +76,7 @@ export function Nav() {
               ) : installed.length === 0 ? (
                 <span className="text-muted">
                   No Cardano wallet found.{" "}
-                  <button className="underline underline-offset-2 hover:text-ink" onClick={refresh}>Check again</button>
+                  <button className="underline hover:text-ink" onClick={refresh}>Check again</button>
                 </span>
               ) : (
                 installed.map((w) => (
@@ -94,11 +92,11 @@ export function Nav() {
           <label className="flex min-w-0 items-center gap-2 text-xs text-muted">
             <span className="hidden whitespace-nowrap md:inline">{locked ? "Signed in as" : chain ? "Viewing as" : "Acting as"}</span>
             <span className="relative flex min-w-0 items-center">
-              <span className="pointer-events-none absolute left-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-leaf text-[10px] font-semibold text-white" aria-hidden>
+              <span className="pointer-events-none absolute left-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-maroon text-[10px] font-bold text-maroon-ink" aria-hidden>
                 {party.name.slice(0, 1)}
               </span>
               <select
-                className="input max-w-[13rem] min-w-0 truncate rounded-full py-1.5 pr-8 pl-9 text-xs sm:max-w-[16rem]"
+                className="input max-w-[10.5rem] min-w-0 truncate py-1.5 pr-7 pl-9 text-xs sm:max-w-[16rem]"
                 value={party.id}
                 disabled={locked}
                 onChange={(e) => setPartyId(e.target.value)}
@@ -114,17 +112,16 @@ export function Nav() {
             </span>
           </label>
         </div>
-
       </div>
 
       {chain && (
         <div
-          className={`border-t px-4 py-1.5 text-center text-xs ${
-            status.tone === "danger" ? "border-danger-line bg-danger-soft text-danger" : status.tone === "warn" ? "border-warn-line bg-warn-soft text-warn" : "border-line bg-leaf-soft/60 text-leaf-deep"
+          className={`px-4 py-1.5 text-center text-xs ${
+            status.tone === "danger" ? "bg-danger-soft text-danger" : status.tone === "warn" ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok"
           }`}
           role="status"
         >
-          <span className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${status.tone === "danger" ? "bg-danger" : status.tone === "warn" ? "bg-warn" : "pulse-dot bg-leaf"}`} />
+          <span className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${status.tone === "danger" ? "bg-danger" : status.tone === "warn" ? "bg-warn" : "pulse-dot bg-ok"}`} />
           Cardano Preprod · {status.text}
         </div>
       )}

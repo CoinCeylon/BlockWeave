@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowRightIcon, LeafIcon, LockIcon, PlusIcon } from "@/components/Icons";
+import { ArrowRightIcon, LockIcon, PlusIcon } from "@/components/Icons";
+import { Rosette, Specimen } from "@/components/Security";
 import { StageBadge, StageBar } from "@/components/Journey";
 import { getSource, isChainMode } from "@/lib/data";
 import { useLots } from "@/lib/useLots";
@@ -54,18 +55,17 @@ export default function EstatePage() {
   const harvested = form.harvestDate ? new Date(form.harvestDate).toLocaleDateString(undefined, { dateStyle: "medium" }) : "–";
 
   return (
-    <div className="space-y-10">
+    <div className="wrap space-y-10 py-8 sm:py-12">
       <header>
-        <p className="eyebrow text-gold">Estate</p>
-        <h1 className="display mt-2 text-3xl sm:text-4xl">New lot passport</h1>
-        <p className="mt-2 max-w-2xl text-muted">
+        <h1 className="display text-[clamp(2.2rem,5vw,3.75rem)]">Issue a lot passport</h1>
+        <p className="lede mt-4">
           Minting creates one unique token for this lot on Cardano. Its origin (region, grade, weight, harvest date)
           can never be changed afterwards. Only approved estates can mint.
         </p>
       </header>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_1fr]">
-        <form onSubmit={submit} className="card space-y-5">
+        <form onSubmit={submit} className="panel space-y-5 sm:p-7">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="region">Region</label>
@@ -121,51 +121,48 @@ export default function EstatePage() {
         </form>
 
         {/* live preview of what gets written: the user sees the passport before signing */}
-        <aside className="space-y-3">
-          <p className="eyebrow">Passport preview</p>
-          <div className="relative overflow-hidden rounded-2xl bg-leaf p-6 text-white" style={{ boxShadow: "var(--shadow-lift)" }}>
-            <LeafIcon className="absolute -right-6 -bottom-6 h-40 w-40 text-white/[0.06]" />
-            <p className="eyebrow text-white/60">Ceylon tea · Lot passport</p>
-            <p className="display mt-3 text-3xl text-white">{form.region}</p>
-            <p className="mt-1 text-white/75">{form.grade}</p>
-            <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <dt className="text-xs text-white/55">Weight</dt>
-                <dd className="num font-medium">{Number(form.weightKg || 0).toLocaleString()} kg</dd>
+        <aside className="space-y-3" aria-label="Passport preview">
+          <p className="text-sm font-medium text-ink-2">Preview of the data page</p>
+          <div className="sheet overflow-hidden">
+            <div className="cover flex items-center justify-between px-5 py-3">
+              <span className="text-[12px] font-bold uppercase tracking-[0.18em]" style={{ fontStretch: "125%" }}>Lot passport · Ceylon tea</span>
+              <span className="font-mono text-[10px] tracking-[0.12em] text-maroon-soft">UNISSUED</span>
+            </div>
+            <div className="underprint relative isolate px-5 pt-6 pb-5">
+              <Rosette className="pointer-events-none absolute -top-16 -right-20 -z-10 h-72 w-72 opacity-70" />
+              <Specimen />
+              <p className="display relative text-4xl text-ink">{form.region}</p>
+              <p className="display relative text-2xl text-maroon">{form.grade}</p>
+              <dl className="relative mt-6 grid grid-cols-2 gap-4 text-sm">
+                <div><dt className="field">Weight</dt><dd className="num mt-0.5 font-semibold">{Number(form.weightKg || 0).toLocaleString()} kg</dd></div>
+                <div><dt className="field">Harvested</dt><dd className="mt-0.5 font-semibold">{harvested}</dd></div>
+                <div className="col-span-2"><dt className="field">Estate</dt><dd className="mt-0.5 truncate font-semibold">{party.role === "estate" ? party.name : "Signed by the estate"}</dd></div>
+              </dl>
+              <div className="relative mt-6">
+                <div className="flex gap-[3px]">
+                  {[0, 1, 2, 3, 4].map((i) => <span key={i} className={`h-2 flex-1 rounded-full ${i === 0 ? "bg-maroon" : "bg-rule"}`} />)}
+                </div>
+                <p className="mt-2 text-xs text-ink-2">Starts at Harvested. Four more signed steps to export.</p>
               </div>
-              <div>
-                <dt className="text-xs text-white/55">Harvested</dt>
-                <dd className="font-medium">{harvested}</dd>
-              </div>
-              <div className="col-span-2">
-                <dt className="text-xs text-white/55">Estate</dt>
-                <dd className="truncate font-medium">{party.role === "estate" ? party.name : "Signed by the estate"}</dd>
-              </div>
-            </dl>
-            <div className="mt-6 border-t border-white/15 pt-4">
-              <div className="flex gap-1">
-                {[0, 1, 2, 3, 4].map((i) => <span key={i} className={`h-1 flex-1 rounded-full ${i === 0 ? "bg-white" : "bg-white/20"}`} />)}
-              </div>
-              <p className="mt-2 text-xs text-white/60">Starts at Harvested. Four more signed steps to export.</p>
             </div>
           </div>
         </aside>
       </div>
 
       <section className="space-y-3">
-        <h2 className="title">Lots from {party.name}</h2>
+        <h2 className="headline text-2xl">Lots from {party.name}</h2>
         {mine.length === 0 ? (
-          <p className="card-quiet text-sm text-muted">No lots from this party yet.</p>
+          <p className="panel-quiet text-sm text-muted">No lots from this party yet.</p>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {mine.map((l) => (
-              <Link key={l.lotName} href={`/lot/${l.lotName}`} className="card card-link group space-y-3 p-4">
+              <Link key={l.lotName} href={`/lot/${l.lotName}`} className="panel card-link group space-y-3 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-sm font-medium">{l.region} · {l.grade} · <span className="num">{l.weightKg.toLocaleString()} kg</span></span>
                   <StageBadge stage={l.stage} />
                 </div>
                 <StageBar stage={l.stage} />
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-leaf">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-maroon">
                   Passport <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
                 </span>
               </Link>

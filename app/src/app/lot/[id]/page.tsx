@@ -1,20 +1,21 @@
 "use client";
 
-// Public scan page: what a buyer in Europe sees after scanning the QR code on the pack.
+// Public scan page: what a buyer abroad sees after scanning the QR code on the pack. Built as a passport data page.
 // On chain: reads the NFT's tx history + inline datums via the server routes.
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
-import { CheckIcon, CopyIcon, GavelIcon, ShieldIcon } from "@/components/Icons";
+import { CheckIcon, CopyIcon, GavelIcon } from "@/components/Icons";
 import { StageBadge, StageBar, Timeline } from "@/components/Journey";
+import { Mrz, Rosette, Seal, Specimen } from "@/components/Security";
 import { getSource, isChainMode } from "@/lib/data";
 import { isManualSale, MANUAL_PREFIX } from "@/lib/cardano/saleHandoff";
-import type { LotWithHistory } from "@/lib/types";
+import { STAGES, type LotWithHistory } from "@/lib/types";
 
 type ChainExtra = { chain?: { historyOk: boolean; problems: string[] } };
-const rise = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
+const d = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
 
 async function copy(text: string, what: string) {
   try {
@@ -42,71 +43,94 @@ export default function LotPage() {
 
   if (error && lot === undefined)
     return (
-      <div className="mx-auto max-w-lg notice notice-danger enter space-y-3">
-        <p><b>Could not read this passport.</b> {error}</p>
-        <button className="btn-ghost" onClick={() => { setError(null); setAttempt((n) => n + 1); }}>Try again</button>
+      <div className="wrap py-16">
+        <div className="notice notice-danger enter mx-auto max-w-lg space-y-3">
+          <p><b>Could not read this passport.</b> {error}</p>
+          <button className="btn-ghost" onClick={() => { setError(null); setAttempt((n) => n + 1); }}>Try again</button>
+        </div>
       </div>
     );
   if (lot === undefined)
     return (
-      <div className="mx-auto max-w-5xl space-y-4" role="status" aria-label="Reading passport">
-        <div className="h-4 w-40 animate-pulse rounded bg-line" />
-        <div className="h-10 w-72 animate-pulse rounded bg-line" />
-        <div className="card h-64 animate-pulse bg-paper/60" />
+      <div className="wrap py-10" role="status" aria-label="Reading passport">
+        <div className="tint-light h-24 animate-pulse rounded-doc" />
+        <div className="mt-4 h-80 animate-pulse rounded-doc bg-paper-deep" />
       </div>
     );
   if (lot === null)
     return (
-      <div className="card-quiet mx-auto max-w-lg text-center">
-        <p className="font-medium">No passport found for this lot</p>
-        <p className="mt-1 text-sm text-muted">Check the link, or scan the QR code on the pack again.</p>
+      <div className="wrap py-16">
+        <div className="panel-quiet mx-auto max-w-lg text-center">
+          <p className="font-semibold">No passport found for this lot</p>
+          <p className="mt-1 text-sm text-muted">Check the link, or scan the QR code on the pack again.</p>
+        </div>
       </div>
     );
 
   const broken = lot.chain?.historyOk === false;
   const verified = chain && lot.chain?.historyOk === true;
-  const facts = [
-    { k: "Estate", v: lot.estateName },
+  // specimen data can only claim that its steps are in order; a real verdict comes from the chain reader
+  const inOrder = !chain && lot.history.length > 0 && lot.history.every((c, i) => c.stage === STAGES[i]);
+  const sealText = verified ? "History checks out" : inOrder ? "Specimen · steps in order" : null;
+  const fields = [
+    { k: "Region", v: lot.region },
+    { k: "Grade", v: lot.grade },
     { k: "Weight", v: `${lot.weightKg.toLocaleString()} kg` },
     { k: "Harvested", v: new Date(lot.harvestDate).toLocaleDateString(undefined, { dateStyle: "medium" }) },
+    { k: "Estate", v: lot.estateName, wide: true },
+    { k: "Signed steps", v: `${lot.history.length} of ${STAGES.length}` },
   ];
 
   return (
-    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 lg:grid-cols-[1fr_280px]">
-      <div className="min-w-0 space-y-6">
-        <section className="card overflow-hidden p-0">
-          <div className="relative border-b border-line bg-gradient-to-b from-gold-soft/70 to-paper px-5 pt-6 pb-5 sm:px-7 sm:pt-8">
-            <div className="rise flex flex-wrap items-center gap-2" style={rise(0)}>
-              <p className="eyebrow text-gold">Ceylon tea · Lot passport</p>
-              {verified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-leaf px-2 py-0.5 text-[11px] font-medium text-white">
-                  <ShieldIcon className="h-3 w-3" /> History checks out
-                </span>
-              )}
-              {!chain && (
-                <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-medium text-gold" title="This passport is fake data stored in your browser.">
-                  Demo data · not on a blockchain
-                </span>
-              )}
-            </div>
-            <h1 className="display rise mt-3 text-4xl sm:text-5xl" style={rise(60)}>
-              {lot.region} <span className="text-gold">{lot.grade}</span>
-            </h1>
-            <dl className="rise mt-6 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-[2fr_1fr_1fr]" style={rise(110)}>
-              {facts.map((f, i) => (
-                <div key={f.k} className={`min-w-0 ${i === 0 ? "col-span-2 sm:col-span-1" : ""}`}>
-                  <dt className="text-xs text-muted">{f.k}</dt>
-                  <dd className="num font-medium">{f.v}</dd>
+    <div className="wrap grid grid-cols-1 gap-6 py-6 sm:py-10 lg:grid-cols-[1fr_300px]">
+      <article className="min-w-0 space-y-6">
+        {/* ------------------------------------------------ the data page */}
+        <section className="sheet overflow-hidden">
+          <header className="cover rise flex items-center justify-between gap-4 px-5 py-4 sm:px-8" style={d(0)}>
+            <p className="text-[13px] font-bold uppercase tracking-[0.18em]" style={{ fontStretch: "125%" }}>Lot passport · Ceylon tea</p>
+            <p className="font-mono text-[11px] tracking-[0.12em] text-maroon-soft">{lot.lotName.slice(0, 8).toUpperCase()}</p>
+          </header>
+
+          <div className="underprint relative isolate px-5 pt-7 pb-6 sm:px-8 sm:pt-9">
+            {!chain && <Specimen className="-z-0" />}
+            <div className="relative grid gap-6 sm:grid-cols-[1fr_auto]">
+              <div className="min-w-0">
+                <h1 className="display rise text-[clamp(2.4rem,6vw,4.4rem)] text-ink" style={d(80)}>
+                  {lot.region}
+                  <span className="block text-maroon">{lot.grade}</span>
+                </h1>
+                <dl className="rise mt-7 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3" style={d(160)}>
+                  {fields.map((f) => (
+                    <div key={f.k} className={`min-w-0 ${f.wide ? "col-span-2" : ""}`}>
+                      <dt className="field">{f.k}</dt>
+                      <dd className="num mt-0.5 font-semibold">{f.v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              {sealText && (
+                // signature moment: the guilloche engraves, then the seal locks onto its centre
+                <div className="flex flex-col items-center gap-2 sm:w-60">
+                  <div className="relative isolate flex h-44 w-full items-center justify-center overflow-hidden sm:h-52">
+                    <Rosette engrave hair={0.36} className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-[21rem] w-[21rem] -translate-x-1/2 -translate-y-1/2" />
+                    <Seal text={sealText} className="seal-lock h-28 w-28 sm:h-32 sm:w-32" />
+                  </div>
+                  {!chain && <p className="max-w-[15rem] text-center text-[11px] leading-snug text-muted">Demo data in this browser, not on a blockchain</p>}
                 </div>
-              ))}
-            </dl>
-          </div>
-          <div className="space-y-2 px-5 py-5 sm:px-7">
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="text-muted">Current stage</span>
-              <StageBadge stage={lot.stage} size="md" />
+              )}
             </div>
-            <StageBar stage={lot.stage} labels animate />
+
+            <div className="relative mt-8 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span className="field">Current stage</span>
+                <StageBadge stage={lot.stage} size="md" />
+              </div>
+              <StageBar stage={lot.stage} labels animate />
+            </div>
+          </div>
+
+          <div className="border-t border-rule bg-sheet px-5 py-4 sm:px-8">
+            <Mrz lot={lot} />
           </div>
         </section>
 
@@ -126,46 +150,49 @@ export default function LotPage() {
           </div>
         )}
         {lot.sale && !isManualSale(lot.sale) && (
-          <div className="notice notice-ok flex gap-3">
-            <CheckIcon className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>
-              Sold by sealed-bid auction <b className="break-all">{lot.sale.auctionId}</b> at{" "}
-              <b className="num">LKR {lot.sale.priceLkr.toLocaleString()}/kg</b>. Losing bids were never revealed.
+          <div className="cover flex flex-wrap items-center justify-between gap-4 rounded-doc px-5 py-4 sm:px-6">
+            <p className="flex items-start gap-2.5 text-sm">
+              <CheckIcon className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Sold by sealed-bid auction <b className="break-all">{lot.sale.auctionId}</b>. Losing bids were never revealed.
+              </span>
             </p>
+            <p className="serial text-lg text-[#8fe0b3]">LKR {lot.sale.priceLkr.toLocaleString()}/kg</p>
           </div>
         )}
 
-        <section className="card sm:p-7">
-          <div className="mb-5 flex items-baseline justify-between gap-3">
-            <h2 className="title">Journey</h2>
-            <span className="num text-xs text-muted">{lot.history.length} of 5 steps signed</span>
+        {/* ------------------------------------------------ endorsements */}
+        <section className="panel sm:p-8">
+          <div className="mb-6 flex items-baseline justify-between gap-3">
+            <h2 className="headline text-2xl">Endorsements</h2>
+            <span className="text-xs text-muted">one signature per step, oldest first</span>
           </div>
           <Timeline history={lot.history} stage={lot.stage} reveal />
         </section>
-      </div>
+      </article>
 
       <aside className="space-y-4 lg:sticky lg:top-24 lg:h-fit">
-        <div className="card flex flex-col items-center gap-4 text-center">
-          <div className="rounded-xl border border-line bg-white p-3">
-            {url && <QRCodeSVG value={url} size={176} fgColor="#15382a" bgColor="#ffffff" />}
+        <div className="sheet flex flex-col items-center gap-4 p-6 text-center">
+          <div className="bg-white p-3 ring-1 ring-rule">
+            {url && <QRCodeSVG value={url} size={180} fgColor="#16181d" bgColor="#ffffff" />}
           </div>
-          <p className="text-xs text-muted">Print this on the pack. Anyone can scan it to see this page, with no account or app.</p>
+          <p className="text-sm text-ink-2">Print this on the pack. Anyone can scan it to read this passport, with no account or app.</p>
           <button className="btn-ghost w-full" onClick={() => copy(url, "Link")}>
             <CopyIcon /> Copy link
           </button>
         </div>
-        <div className="card space-y-2">
+        <div className="panel space-y-2">
           <div className="flex items-center justify-between">
-            <p className="eyebrow">Lot token</p>
+            <p className="field">Lot token</p>
             <button className="btn-quiet text-xs" onClick={() => copy(lot.lotName, "Lot ID")} aria-label="Copy lot ID">
               <CopyIcon className="h-3.5 w-3.5" />
             </button>
           </div>
-          <p className="mono text-ink/80">{lot.lotName}</p>
-          <p className="text-xs text-muted">
+          <p className="mono text-ink-2">{lot.lotName}</p>
+          <p className="text-xs leading-relaxed text-muted">
             {chain
-              ? "Every step above is a signed Cardano transaction. No one, including us, can change it."
-              : "In the live version every step is a signed Cardano transaction that no one can change."}
+              ? "Every endorsement is a signed Cardano transaction. No one, including us, can change it."
+              : "In the live version every endorsement is a signed Cardano transaction that no one can change."}
           </p>
         </div>
       </aside>
