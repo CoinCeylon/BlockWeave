@@ -48,7 +48,7 @@ export default function EstatePage() {
   const mine = lots?.filter((l) => l.estate === party.id) ?? [];
 
   return (
-    <div className="grid gap-6 md:grid-cols-[1fr_1fr]">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
       <form onSubmit={submit} className="card space-y-4">
         <div>
           <h1 className="font-serif text-2xl font-semibold text-leaf">New lot passport</h1>
@@ -88,7 +88,7 @@ export default function EstatePage() {
         </button>
         {!gate.ready && <p className="text-xs text-muted">{gate.reason}</p>}
         {msg && (
-          <p className={`text-sm ${msg.ok ? "text-leaf" : "text-red-700"}`}>
+          <p role="status" className={`notice enter ${msg.ok ? "notice-ok" : "notice-danger"}`}>
             {msg.text}{" "}
             {msg.lot && <Link className="underline" href={`/lot/${msg.lot}`}>View passport →</Link>}
           </p>
@@ -102,7 +102,7 @@ export default function EstatePage() {
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Lots from {party.name}</h2>
         {mine.length === 0 && <p className="text-sm text-muted">No lots yet.</p>}
         {mine.map((l) => (
-          <Link key={l.lotName} href={`/lot/${l.lotName}`} className="card flex items-center gap-3 hover:border-leaf">
+          <Link key={l.lotName} href={`/lot/${l.lotName}`} className="card flex items-center gap-3 transition-[border-color] duration-150 hover:border-leaf">
             <span className="text-sm font-medium">{l.region} · {l.grade} · {l.weightKg} kg</span>
             <span className="ml-auto"><StageBadge stage={l.stage} /></span>
           </Link>

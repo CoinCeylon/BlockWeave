@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { StageBadge, StageBar } from "@/components/Journey";
 import { getSource } from "@/lib/data";
@@ -61,7 +62,7 @@ export default function CheckpointPage() {
         {lot && (
           <>
             <StageBar stage={lot.stage} />
-            <div className="flex items-center gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
               Now <StageBadge stage={lot.stage} />
               {next ? (
                 <>
@@ -73,8 +74,9 @@ export default function CheckpointPage() {
               )}
             </div>
             {next === "Sold" ? (
-              <p className="rounded-lg bg-leaf-soft p-3 text-sm text-leaf">
-                The Sold step is written from the auction result. Go to the Auction page.
+              <p className="notice notice-ok">
+                The Sold step is written from the auction result.{" "}
+                <Link className="underline" href="/auction">Go to the Auction page →</Link>
               </p>
             ) : (
               next && (
@@ -93,7 +95,7 @@ export default function CheckpointPage() {
             )}
           </>
         )}
-        {msg && <p className={`text-sm ${msg.ok ? "text-leaf" : "text-red-700"}`}>{msg.text}</p>}
+        {msg && <p role="status" className={`notice enter ${msg.ok ? "notice-ok" : "notice-danger"}`}>{msg.text}</p>}
       </div>
     </div>
   );

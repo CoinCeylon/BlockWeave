@@ -61,10 +61,10 @@ export function Nav() {
             )}
           </div>
         )}
-        <label className="flex items-center gap-2 text-xs text-muted">
+        <label className="flex min-w-0 items-center gap-2 whitespace-nowrap text-xs text-muted">
           {locked ? "Signed in as" : chain ? "Viewing as" : "Acting as"}
           <select
-            className="input w-auto py-1.5"
+            className="input w-auto min-w-0 max-w-[15rem] truncate py-1.5"
             value={party.id}
             disabled={locked}
             onChange={(e) => setPartyId(e.target.value)}

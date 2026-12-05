@@ -14,17 +14,29 @@ import type { LotWithHistory } from "@/lib/types";
 export default function LotPage() {
   const { id } = useParams<{ id: string }>();
   const [lot, setLot] = useState<LotWithHistory | null | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const url = window.location.href;
 
   useEffect(() => {
-    getSource().getLot(id).then(setLot);
-  }, [id]);
+    getSource().getLot(id).then(
+      (l) => { setError(null); setLot(l); },
+      (e) => setError((e as Error).message),
+    );
+  }, [id, attempt]);
 
-  if (lot === undefined) return <p className="text-sm text-muted">Reading passport…</p>;
-  if (lot === null) return <p className="card text-sm">No passport found for this lot ID.</p>;
+  if (error && lot === undefined)
+    return (
+      <div className="notice notice-danger enter space-y-2">
+        <p><b>Could not read this passport.</b> {error}</p>
+        <button className="btn-ghost" onClick={() => { setError(null); setAttempt((n) => n + 1); }}>Try again</button>
+      </div>
+    );
+  if (lot === undefined) return <p className="text-sm text-muted" role="status">Reading passport…</p>;
+  if (lot === null) return <p className="card text-sm">No passport found for this lot ID. Check the link or scan the QR code again.</p>;
 
   return (
-    <div className="grid gap-6 md:grid-cols-[1fr_260px]">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-[1fr_260px]">
       <div className="space-y-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-gold">Verified Ceylon Tea · Lot passport</p>
@@ -32,11 +44,11 @@ export default function LotPage() {
             {lot.region} {lot.grade}
           </h1>
           <p className="text-muted">
-            {lot.estateName} · {lot.weightKg} kg · harvested {new Date(lot.harvestDate).toLocaleDateString()}
+            {lot.estateName} · {lot.weightKg} kg · harvested {new Date(lot.harvestDate).toLocaleDateString(undefined, { dateStyle: "medium" })}
           </p>
         </div>
         {(lot as LotWithHistory & { chain?: { historyOk: boolean; problems: string[] } }).chain?.historyOk === false && (
-          <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+          <div className="notice notice-danger" role="alert">
             <b>This lot&apos;s on-chain history did not check out.</b>{" "}
             {(lot as LotWithHistory & { chain: { problems: string[] } }).chain.problems.join(" ")}
           </div>
@@ -48,13 +60,13 @@ export default function LotPage() {
           <StageBar stage={lot.stage} />
         </div>
         {lot.sale && isManualSale(lot.sale) && (
-          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <div className="notice notice-warn">
             <b>Demo sale, entered by hand.</b> Recorded at LKR {lot.sale.priceLkr.toLocaleString()}/kg to {lot.sale.winner} (reference{" "}
             {lot.sale.auctionId.slice(MANUAL_PREFIX.length)}). This is not the result of a sealed-bid auction.
           </div>
         )}
         {lot.sale && !isManualSale(lot.sale) && (
-          <div className="rounded-lg bg-leaf-soft p-3 text-sm text-leaf">
+          <div className="notice notice-ok">
             Sold by sealed-bid auction <b>{lot.sale.auctionId}</b> at LKR {lot.sale.priceLkr.toLocaleString()}/kg.
             Losing bids were never revealed.
           </div>

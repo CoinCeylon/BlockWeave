@@ -33,10 +33,16 @@ export default function Home() {
             </button>
           )}
         </div>
-        {error && <p className="card text-sm text-red-800">Could not read the lots: {error}</p>}
-        {!lots && !error && <p className="text-sm text-muted">Loading…</p>}
+        {error && (
+          <div className="notice notice-danger enter flex flex-wrap items-center gap-3">
+            <p className="flex-1">Could not read the lots: {error}</p>
+            <button className="btn-ghost" onClick={reload}>Try again</button>
+          </div>
+        )}
+        {!lots && !error && <p className="text-sm text-muted" role="status">Loading lots…</p>}
+        {lots?.length === 0 && <p className="card text-sm text-muted">No lots yet. An estate creates the first one on the Estate page.</p>}
         {lots?.map((lot) => (
-          <Link key={lot.lotName} href={`/lot/${lot.lotName}`} className="card block hover:border-leaf">
+          <Link key={lot.lotName} href={`/lot/${lot.lotName}`} className="card block transition-[border-color] duration-150 hover:border-leaf">
             <div className="flex flex-wrap items-center gap-3">
               <span className="font-medium">
                 {lot.region} · {lot.grade} · {lot.weightKg} kg

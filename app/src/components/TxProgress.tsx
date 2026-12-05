@@ -6,10 +6,10 @@ import { clearTxProgress, useTxProgress } from "@/lib/txProgress";
 export function TxProgress() {
   const p = useTxProgress();
   if (p.phase === "idle") return null;
-  const tone = p.phase === "failed" ? "border-red-300 bg-red-50 text-red-900" : p.phase === "done" ? "border-leaf bg-leaf-soft text-leaf" : "border-line bg-paper text-ink";
+  const tone = p.phase === "failed" ? "border-danger-line bg-danger-soft text-danger" : p.phase === "done" ? "border-leaf bg-leaf-soft text-leaf" : "border-line bg-paper text-ink";
   const finished = p.phase === "done" || p.phase === "failed";
   return (
-    <div role="status" aria-live="polite" className={`mx-auto mt-4 w-full max-w-5xl rounded-lg border px-4 py-3 text-sm ${tone}`}>
+    <div role="status" aria-live="polite" className={`enter mx-auto mt-4 w-[calc(100%-2.5rem)] max-w-5xl rounded-lg border px-4 py-3 text-sm ${tone}`}>
       <div className="flex items-start gap-3">
         <div className="flex-1 space-y-1">
           <p className="font-medium">{p.text}</p>

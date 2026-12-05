@@ -12,6 +12,43 @@ import { useParty, useWriteGate } from "@/lib/useParty";
 
 const lkr = (n: number) => `LKR ${n.toLocaleString()}/kg`;
 
+/** "Bidder B (demo) · 718dd4…" for a Midnight key with a known name, a short key alone, or the demo name. */
+function bidderLabel(id: string) {
+  const name = nameOf(id);
+  const short = /^[0-9a-f]{64}$/i.test(id) ? `${id.slice(0, 6)}…` : null;
+  if (!short) return name;
+  return name === id ? short : `${name} · ${short}`;
+}
+
+const PHASES = ["Bidding", "Reveal", "Closed"] as const;
+
+function PhaseSteps({ auction }: { auction: AuctionState }) {
+  const at = auction.phase === "BIDDING" ? 0 : auction.phase === "REVEAL" ? 1 : 2;
+  const noSale = auction.phase === "CLOSED" && !auction.winner;
+  const explain = {
+    BIDDING: "Bids are sealed. The chain stores only a hash of each bid, never the amount.",
+    REVEAL: "The auctioneer lowers the price step by step. The first sealed bid that meets it wins.",
+    CLOSED: noSale
+      ? "No sealed bid met the reserve. Nothing was sold and no bid was revealed."
+      : "Only the winner and the winning price are public. Losing bids stay sealed.",
+  }[auction.phase];
+  return (
+    <div className="space-y-2">
+      <ol className="flex gap-1" aria-label={`Auction phase: ${PHASES[at]}${noSale ? ", no sale" : ""}`}>
+        {PHASES.map((p, i) => (
+          <li key={p} className="flex-1" aria-current={i === at ? "step" : undefined}>
+            <div className={`h-1.5 rounded-full ${i <= at ? (noSale && i === 2 ? "bg-muted" : "bg-leaf") : "bg-line"}`} />
+            <p className={`mt-1 text-xs ${i === at ? "font-medium text-ink" : "text-muted"}`}>
+              {i === 2 && noSale ? "Closed · no sale" : p}
+            </p>
+          </li>
+        ))}
+      </ol>
+      <p className="text-xs text-muted">{explain}</p>
+    </div>
+  );
+}
+
 export default function AuctionPage() {
   const { party } = useParty();
   const { lots, reload } = useLots();
@@ -71,7 +108,7 @@ export default function AuctionPage() {
       {candidates.length === 0 ? (
         <p className="card text-sm text-muted">No lots ready for auction. Move a lot to <b>Brokered</b> first.</p>
       ) : (
-        <div className="grid gap-5 md:grid-cols-[1.2fr_1fr]">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-[1.2fr_1fr]">
           {/* ---------- public state ---------- */}
           <section className="card space-y-4">
             <div>
@@ -87,38 +124,42 @@ export default function AuctionPage() {
 
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Public state (what anyone sees)</h2>
             {!auction ? (
-              <p className="text-sm text-muted">No auction opened for this lot.</p>
+              <p className="text-sm text-muted">No auction opened for this lot yet.</p>
             ) : (
-              <dl className="grid grid-cols-2 gap-y-2 text-sm">
-                <dt className="text-muted">Phase</dt>
-                <dd className="font-medium">{auction.phase}</dd>
-                <dt className="text-muted">Reserve</dt>
-                <dd>{lkr(auction.reservePriceLkr)}</dd>
-                <dt className="text-muted">Sealed bids</dt>
-                <dd>{auction.bidCount}</dd>
-                {auction.phase !== "BIDDING" && (
-                  <>
-                    <dt className="text-muted">Threshold</dt>
-                    <dd>{lkr(auction.thresholdLkr)}</dd>
-                  </>
+              <>
+                <PhaseSteps auction={auction} />
+                {auction.phase === "REVEAL" && (
+                  <div className="rounded-lg bg-cream px-3 py-2">
+                    <p className="label">Current price</p>
+                    <p className="font-serif text-2xl font-semibold tabular-nums text-leaf">{lkr(auction.thresholdLkr)}</p>
+                  </div>
                 )}
-                {auction.phase === "CLOSED" && (
-                  <>
-                    <dt className="text-muted">Winner</dt>
-                    <dd className="font-medium text-leaf">{auction.winner ? nameOf(auction.winner) : "No sale"}</dd>
-                    <dt className="text-muted">Winning bid</dt>
-                    <dd className="font-medium text-leaf">{auction.winningPriceLkr ? lkr(auction.winningPriceLkr) : "–"}</dd>
-                  </>
+                {auction.phase === "CLOSED" && auction.winner && (
+                  <div className="notice notice-ok enter">
+                    <p className="label text-leaf">Winner</p>
+                    <p className="font-medium">{bidderLabel(auction.winner)}</p>
+                    <p className="mt-1 font-serif text-2xl font-semibold tabular-nums">
+                      {auction.winningPriceLkr ? lkr(auction.winningPriceLkr) : "–"}
+                    </p>
+                  </div>
                 )}
-              </dl>
+                <dl className="grid grid-cols-2 gap-y-2 text-sm">
+                  <dt className="text-muted">Reserve</dt>
+                  <dd className="tabular-nums">{lkr(auction.reservePriceLkr)}</dd>
+                  <dt className="text-muted">Sealed bids</dt>
+                  <dd className="tabular-nums">{auction.bidCount}</dd>
+                </dl>
+              </>
             )}
             {auction && auction.commitments.length > 0 && (
               <div>
-                <p className="label">Commitments on chain</p>
+                <p className="label">Sealed bids on chain (proof)</p>
                 <ul className="space-y-1">
                   {auction.commitments.map((c, i) => (
-                    <li key={c.bidder} className="mono rounded bg-cream px-2 py-1 text-muted">
-                      bid #{i + 1}: {c.commitment.slice(0, 32)}… <span className="text-ink">amount hidden</span>
+                    <li key={c.bidder} className="mono flex gap-2 rounded bg-cream px-2 py-1 text-muted">
+                      <span className="shrink-0">#{i + 1}</span>
+                      <span className="min-w-0 flex-1 truncate">{c.commitment}</span>
+                      <span className="shrink-0 text-ink">amount hidden</span>
                     </li>
                   ))}
                 </ul>
@@ -195,9 +236,9 @@ export default function AuctionPage() {
             )}
 
             {noMidnight && isAuctioneer && lot?.stage === "Brokered" && (
-              <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
-                <p className="text-sm font-medium text-amber-900">Midnight is not connected: record the sale by hand (demo)</p>
-                <p className="text-xs text-amber-900">
+              <div className="notice notice-warn space-y-2">
+                <p className="font-medium">Midnight is not connected: record the sale by hand (demo)</p>
+                <p className="text-xs">
                   Typed by hand and not verified against Midnight. It is written to the passport with the label{" "}
                   <span className="mono">{MANUAL_PREFIX}</span> in the auction id, so nobody can mistake it for an auction result.
                 </p>
@@ -218,7 +259,7 @@ export default function AuctionPage() {
                   }>
                   Record demo sale with my wallet
                 </button>
-                {!gate.ready && <p className="text-xs text-muted">{gate.reason}</p>}
+                {!gate.ready && <p className="text-xs">{gate.reason}</p>}
               </div>
             )}
 
@@ -235,7 +276,7 @@ export default function AuctionPage() {
               </p>
             )}
 
-            {msg && <p className={`text-sm ${msg.ok ? "text-leaf" : "text-red-700"}`}>{msg.text}</p>}
+            {msg && <p role="status" className={`notice enter ${msg.ok ? "notice-ok" : "notice-danger"}`}>{msg.text}</p>}
           </section>
         </div>
       )}

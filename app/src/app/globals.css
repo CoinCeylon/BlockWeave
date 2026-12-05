@@ -9,6 +9,19 @@
   --ink: #1d1d1b;
   --muted: #6b6a63;
   --line: #e4ddcd;
+  /* notices: warm ochre for "demo / take care", brick for "something is wrong" (both >= 4.5:1 on their soft tint) */
+  --warn: #7a4f0e;
+  --warn-soft: #fbf3e2;
+  --warn-line: #e6cf9c;
+  --danger: #8f2d1f;
+  --danger-soft: #fbeeea;
+  --danger-line: #e8c2b8;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Tailwind's own ease-out is weak; use the strong curve for both the ease-out utility and var(--ease-out) */
+@theme {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @theme inline {
@@ -20,6 +33,12 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-serif: ui-serif, Georgia, "Times New Roman", serif;
 }
@@ -33,17 +52,70 @@ body {
   @apply rounded-xl border border-line bg-paper p-5;
 }
 .btn {
-  @apply rounded-lg bg-leaf px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-40;
+  @apply rounded-lg bg-leaf px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40;
 }
 .btn-ghost {
-  @apply rounded-lg border border-line bg-paper px-4 py-2 text-sm font-medium text-ink hover:bg-cream disabled:opacity-40;
+  @apply rounded-lg border border-line bg-paper px-4 py-2 text-sm font-medium text-ink hover:bg-cream disabled:cursor-not-allowed disabled:opacity-40;
+}
+/* press feedback: the button visibly "hears" the click (Tailwind's hover: is already limited to real pointers) */
+.btn,
+.btn-ghost {
+  transition: transform 160ms var(--ease-out), opacity 150ms ease, background-color 150ms ease;
+}
+.btn:active:not(:disabled),
+.btn-ghost:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn:focus-visible,
+.btn-ghost:focus-visible {
+  outline: 2px solid var(--leaf);
+  outline-offset: 2px;
 }
 .input {
   @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-leaf;
+  transition: border-color 150ms ease;
+}
+.input:focus-visible {
+  box-shadow: 0 0 0 3px var(--leaf-soft);
 }
 .label {
   @apply mb-1 block text-xs font-medium uppercase tracking-wide text-muted;
 }
 .mono {
   @apply font-mono text-xs break-all;
+}
+
+/* notices: one look for each meaning, used for messages, warnings and the demo-sale label */
+.notice {
+  @apply rounded-lg border p-3 text-sm;
+}
+.notice-ok {
+  @apply border-transparent bg-leaf-soft text-leaf;
+}
+.notice-warn {
+  @apply border-warn-line bg-warn-soft text-warn;
+}
+.notice-danger {
+  @apply border-danger-line bg-danger-soft text-danger;
+}
+
+/* a message or panel that appears after an action fades in instead of popping */
+.enter {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+@starting-style {
+  .enter {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled),
+  .btn-ghost:active:not(:disabled) {
+    transform: none;
+  }
+  .enter {
+    transition: opacity 200ms ease;
+  }
 }

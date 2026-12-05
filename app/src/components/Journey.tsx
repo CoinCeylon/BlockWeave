@@ -1,3 +1,4 @@
+import { isChainMode } from "@/lib/data";
 import { STAGES, type Checkpoint, type Stage } from "@/lib/types";
 
 export function StageBadge({ stage }: { stage: Stage }) {
@@ -33,10 +34,17 @@ export function Timeline({ history }: { history: Checkpoint[] }) {
           <div className="flex flex-wrap items-baseline gap-x-3">
             <StageBadge stage={c.stage} />
             <span className="text-sm font-medium">{c.byName}</span>
-            <span className="text-xs text-muted">{new Date(c.at).toLocaleString()}</span>
+            <span className="text-xs text-muted">{new Date(c.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
           </div>
           <p className="mt-1 text-sm">{c.note}</p>
-          <p className="mono mt-1 text-muted">tx {c.txHash.slice(0, 16)}…</p>
+          {isChainMode() ? (
+            <a className="mono mt-1 inline-block text-muted underline decoration-line underline-offset-2 hover:text-leaf"
+              href={`https://preprod.cardanoscan.io/transaction/${c.txHash}`} target="_blank" rel="noreferrer">
+              tx {c.txHash.slice(0, 16)}… <span className="sr-only">(opens the public Cardano explorer)</span>↗
+            </a>
+          ) : (
+            <p className="mono mt-1 text-muted">tx {c.txHash.slice(0, 16)}…</p>
+          )}
         </li>
       ))}
     </ol>
