@@ -155,6 +155,14 @@ export default function LotPage() {
               <CheckIcon className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 Sold by sealed-bid auction <b className="break-all">{lot.sale.auctionId}</b>. Losing bids were never revealed.
+                {chain && /^[0-9a-f]{64}$/.test(lot.sale.auctionId) && (
+                  <>
+                    {" "}
+                    <a className="underline underline-offset-2" href={`/api/midnight/auction/${lot.sale.auctionId}`} target="_blank" rel="noreferrer">
+                      Check the public record on Midnight
+                    </a>
+                  </>
+                )}
               </span>
             </p>
             <p className="serial text-lg text-[#8fe0b3]">LKR {lot.sale.priceLkr.toLocaleString()}/kg</p>

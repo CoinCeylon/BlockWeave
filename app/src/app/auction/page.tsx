@@ -8,6 +8,7 @@ import { ArrowRightIcon, CheckIcon, EyeIcon, GavelIcon, LockIcon, ShieldIcon } f
 import { StageBadge } from "@/components/Journey";
 import { getSource, isChainMode } from "@/lib/data";
 import { auctionConnected } from "@/lib/data/auction";
+import { midnightEnabled, midnightName } from "@/lib/data/midnight";
 import { HandoffError, MANUAL_PREFIX, manualSale, saleFromAuction } from "@/lib/cardano/saleHandoff";
 import { nameOf } from "@/lib/data/mock";
 import type { AuctionState } from "@/lib/types";
@@ -16,13 +17,16 @@ import { useParty, useWriteGate } from "@/lib/useParty";
 
 const lkr = (n: number) => `LKR ${n.toLocaleString()}/kg`;
 
-/** "Bidder B (demo) · 718dd4…" for a Midnight key with a known name, a short key alone, or the demo name. */
+/** "Bidder B (demo) · 718dd4…" for a Midnight key the bidder service named, a short key alone, or the demo name. */
 function bidderLabel(id: string) {
-  const name = nameOf(id);
-  const short = /^[0-9a-f]{64}$/i.test(id) ? `${id.slice(0, 6)}…` : null;
-  if (!short) return name;
-  return name === id ? short : `${name} · ${short}`;
+  const short = /^[0-9a-f]{64}$/.test(id) ? `${id.slice(0, 6)}…` : null;
+  if (!short) return nameOf(id);
+  const name = midnightName(id); // the service sends the names with getAuction; unknown keys come back short
+  return name === short ? short : `${name} · ${short}`;
 }
+
+/** Shown while a Midnight step runs: the service proves and submits, and waits for a block. */
+const MIDNIGHT_WAIT = "Proving and submitting on Midnight. This takes about a minute.";
 
 const PHASES = ["Bidding", "Reveal", "Closed"] as const;
 
@@ -82,6 +86,7 @@ export default function AuctionPage() {
   const gate = useWriteGate("auctioneer");
   const chain = isChainMode();
   const noMidnight = chain && !auctionConnected();
+  const midnight = chain && midnightEnabled() && auctionConnected(); // real auctions through the bidder service
   const [busy, setBusy] = useState(false);
 
   const lotName = lot?.lotName;
@@ -93,15 +98,17 @@ export default function AuctionPage() {
     getSource().getAuction(lotName).then((a) => setAuction(a ? { ...a } : null), () => setAuction(null));
   }, [lotName]);
 
-  async function run<T>(label: string | ((r: T) => string), fn: () => Promise<T>) {
+  /** `slow`: a Midnight step (about a minute), so keep a progress toast up until it lands. */
+  async function run<T>(label: string | ((r: T) => string), fn: () => Promise<T>, slow = false) {
     setBusy(true);
+    const id = slow && midnight ? toast.loading(MIDNIGHT_WAIT) : undefined;
     try {
       const r = await fn();
-      toast.success(typeof label === "function" ? label(r) : label);
+      toast.success(typeof label === "function" ? label(r) : label, { id });
       refresh();
       reload();
     } catch (err) {
-      toast.error((err as Error).message);
+      toast.error((err as Error).message, { id });
     } finally {
       setBusy(false);
     }
@@ -229,8 +236,8 @@ export default function AuctionPage() {
               <div className="space-y-3">
                 <Money name="Reserve price" value={reserve} set={setReserve} />
                 <button className="btn w-full py-3" disabled={busy}
-                  onClick={() => run("Auction opened on Midnight.", () => src.openAuction(party, lot.lotName, reserve))}>
-                  <GavelIcon /> Open auction
+                  onClick={() => run("Auction opened on Midnight.", () => src.openAuction(party, lot.lotName, reserve), true)}>
+                  <GavelIcon /> {busy && midnight ? "Opening on Midnight…" : "Open auction"}
                 </button>
                 <p className="text-xs text-muted">Bids below the reserve are refused by a zero-knowledge proof, without revealing them.</p>
               </div>
@@ -240,12 +247,14 @@ export default function AuctionPage() {
               <div className="space-y-3">
                 <Money name="Your sealed bid" value={bid} set={setBid} />
                 <button className="btn w-full py-3" disabled={busy}
-                  onClick={() => run("Bid sealed. Only its hash is public.", () => src.placeBid(party, lot!.lotName, bid))}>
+                  onClick={() => run("Bid sealed. Only its hash is public.", () => src.placeBid(party, lot!.lotName, bid), true)}>
                   <LockIcon /> {busy ? "Generating proof…" : "Place sealed bid"}
                 </button>
                 <p className="flex gap-2 text-xs text-muted">
                   <ShieldIcon className="h-4 w-4 shrink-0 text-maroon" />
-                  Your amount stays on this device. The chain stores a hash and a proof that it is above the reserve.
+                  {midnight
+                    ? "Demo setup: the auction house's bidder service seals and proves this bid for you, so the service sees the amount. Midnight stores only a hash and a proof that it is above the reserve."
+                    : "Your amount stays on this device. The chain stores a hash and a proof that it is above the reserve."}
                 </p>
               </div>
             )}
@@ -254,8 +263,8 @@ export default function AuctionPage() {
               <div className="space-y-3">
                 <Money name="Start the reveal at" value={start} set={setStart} />
                 <button className="btn w-full py-3" disabled={busy || auction.bidCount === 0}
-                  onClick={() => run("Bidding closed. Reveal started.", () => src.startReveal(party, lot!.lotName, start))}>
-                  Close bidding and start reveal
+                  onClick={() => run("Bidding closed. Reveal started.", () => src.startReveal(party, lot!.lotName, start), true)}>
+                  {busy && midnight ? "Starting the reveal…" : "Close bidding and start reveal"}
                 </button>
                 {auction.bidCount === 0 && <p className="text-xs text-muted">Waiting for at least one sealed bid.</p>}
               </div>
@@ -266,8 +275,8 @@ export default function AuctionPage() {
                 <Money name="Lower the price by" value={step} set={setStep} />
                 <button className="btn w-full py-3" disabled={busy}
                   onClick={() => run((a: AuctionState) => a.phase !== "CLOSED" ? "Price lowered." : a.winner ? `Auction closed. ${bidderLabel(a.winner)} wins.` : "Auction closed with no sale.",
-                    () => src.lowerThreshold(party, lot!.lotName, step))}>
-                  Lower price
+                    () => src.lowerThreshold(party, lot!.lotName, step), true)}>
+                  {busy && midnight ? "Lowering on Midnight…" : "Lower price"}
                 </button>
                 <p className="text-xs text-muted">
                   The first bidder whose sealed bid meets the price proves it and wins. No one else reveals anything.
@@ -282,7 +291,7 @@ export default function AuctionPage() {
                     run("Sold checkpoint written to the Cardano passport.", async () => {
                       const sale = saleFromAuction(auction, lot); // refuses anything that is not a finished sale of THIS lot
                       return src.advanceLot(party, lot.lotName,
-                        `Sealed-bid auction closed. Winner ${nameOf(auction.winner!)} at ${lkr(auction.winningPriceLkr!)}`,
+                        `Sealed-bid auction closed. Winner ${bidderLabel(auction.winner!)} at ${lkr(auction.winningPriceLkr!)}`,
                         sale, { saleSource: "midnight" });
                     })
                   } disabled={busy || !gate.ready}>
@@ -343,7 +352,9 @@ export default function AuctionPage() {
 
             {isAuctioneer && auction?.phase === "BIDDING" && (
               <p className="border-t border-line pt-4 text-xs text-muted">
-                {chain ? "Bidders place their sealed bids from their own accounts." : "To bid, switch “Acting as” to Bidder A or Bidder B (demo)."}
+                {midnight
+                  ? "To bid, switch “Viewing as” to another role (disconnect the wallet first if it is locked). The demo bidder service places the sealed bid for that role."
+                  : chain ? "Bidders place their sealed bids from their own accounts." : "To bid, switch “Acting as” to Bidder A or Bidder B (demo)."}
               </p>
             )}
           </section>

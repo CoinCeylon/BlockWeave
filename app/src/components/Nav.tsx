@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isChainMode } from "@/lib/data";
+import { midnightEnabled } from "@/lib/data/midnight";
 import { useParty } from "@/lib/useParty";
 import { useWallet } from "@/lib/useWallet";
 import { WalletIcon } from "./Icons";
@@ -20,6 +21,7 @@ export function Nav() {
   const { party, parties, setPartyId, chainError, locked, writable, writeError } = useParty();
   const { installed, connected, busy, error, connect, disconnect, refresh } = useWallet();
   const chain = isChainMode();
+  const midnight = chain && midnightEnabled();
   const active = (href: string) => (href === "/" ? path === "/" || path.startsWith("/lot/") : path.startsWith(href));
 
   const status = chainError
@@ -58,9 +60,9 @@ export function Nav() {
           <span
             className={`hidden rounded-doc border px-2 py-1 text-[10.5px] font-semibold uppercase lg:inline-block ${chain ? "border-ok/30 text-ok" : "border-serial/40 text-serial"}`}
             style={{ letterSpacing: "0.1em" }}
-            title={chain ? "Reading real lots from the Cardano Preprod test network." : "Fake data stored in this browser. Nothing here is on a blockchain."}
+            title={chain ? (midnight ? "Real lots on the Cardano Preprod test network; sealed-bid auctions on the Midnight Preview test network." : "Reading real lots from the Cardano Preprod test network.") : "Fake data stored in this browser. Nothing here is on a blockchain."}
           >
-            {chain ? "Cardano Preprod" : "Specimen data"}
+            {chain ? (midnight ? "Cardano Preprod · Midnight Preview" : "Cardano Preprod") : "Specimen data"}
           </span>
 
           {chain && (
