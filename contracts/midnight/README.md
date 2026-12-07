@@ -77,6 +77,11 @@ npm run status              # public state of the last auction (or: npm run stat
 | `npm run demo -- --resume [address]` | Carries on an auction that stopped half-way (default: the most recent one in `cli/deployments/`) |
 | `npm run doctor` | Checks every connection the wallet and demo need; key hidden, safe to paste |
 | `npm run status` | Reads the public ledger from the indexer. No wallet needed. This is all the world can see |
+| `npm run stage -- --lot <lot> --to bidding\|reveal\|closed` | With `npm run service` running: gets an auction to that point before a demo (open, 3 demo bids, reveal, lower). Resumable; `--lot random` for rehearsals. See [docs/DEMO-RUNBOOK.md](../../docs/DEMO-RUNBOOK.md) |
+
+**For anything that ends on the Cardano passport, use the service (or `npm run stage`), not `npm run demo`.** The
+demo CLI picks a random auctioneer per auction, and the app's server refuses a sale from any auctioneer other than
+the service's fixed one.
 
 How it works:
 - **One wallet pays every fee.** A party's identity is the secret key in its private
