@@ -2,6 +2,10 @@
 
 *Written 27 Nov 2026 by Kavishan (Person B). Read time: about 5 minutes.*
 
+> **Update 7 Dec 2026.** This page is the 27 Nov snapshot. Since then the auction runs from the app through the
+> bidder service, the server verifies every Midnight sale before the Sold step, and everything is merged into `main`.
+> Current state: [README](../README.md), [Midnight evidence](evidence/MIDNIGHT.md), [demo runbook](DEMO-RUNBOOK.md).
+
 ## TL;DR
 
 ✅ **The sealed-bid auction works end to end on a real Midnight network (Preview).** It deployed, took 3 sealed bids, counted down the threshold and picked a winner. **The losing bids never became public.** The 30 Nov milestone for Person B is done.

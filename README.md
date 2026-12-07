@@ -6,11 +6,15 @@ TeaTrail gives each lot of Ceylon tea a tamper-proof **digital passport on Carda
 are sold through a **sealed-bid auction on Midnight**, so buyers can trust where the tea came from and bidders
 never see each other's prices.
 
-> **Status (3 Dec 2026).** The Cardano half is built and proven on Preprod: a lot has been minted and moved through
-> all five stages by five different registered keys, the contract refuses wrong transactions, and the app can read
-> real lots and record steps through a connected wallet. The Midnight auction is **not connected yet**, so the Sold
-> step is recorded by hand and labelled as such. A real Lace-wallet run is still to do. Details and evidence:
-> [Cardano checklist](docs/CARDANO-CHECKLIST.md), [evidence](docs/evidence/README.md), [test report](docs/CARDANO-TEST-REPORT.md).
+> **Status (7 Dec 2026).** Both halves work on public test networks. **Cardano Preprod:** a lot has been minted
+> and moved through all five stages by five different registered keys, the contract refuses wrong transactions, and the
+> app reads real lots and records steps through a connected wallet. **Midnight Preview:** sealed-bid auctions run from
+> the app's Auction page; only hashes of the bids go on chain, and losing bids are never revealed. Before the server
+> writes a **Sold** step from an auction, it checks the result against Midnight's public ledger. Still to do: one run
+> of the whole journey on a real lot, and a real Lace-wallet run on the Cardano side. Evidence:
+> [Cardano checklist](docs/CARDANO-CHECKLIST.md), [Cardano evidence](docs/evidence/README.md), [Midnight evidence](docs/evidence/MIDNIGHT.md),
+> [test report](docs/CARDANO-TEST-REPORT.md),
+> [demo runbook](docs/DEMO-RUNBOOK.md).
 
 ---
 
@@ -43,9 +47,10 @@ never see each other's prices.
 ```
 contracts/
   cardano/    Aiken: LotTracker (mint + spend, role- and order-checked)   → Person A
-  midnight/   Compact: sealed-bid auction (draft, not compiled yet)       → Person B
+  midnight/   Compact: sealed-bid auction + bidder service + CLIs         → Person B
 app/          Next.js web app: estate, checkpoint, auction, scan pages     → Person C
   src/lib/cardano/   transaction builders, chain reader, wallet flow       → Person A
+  src/lib/midnight/  sale verifier (reads the auction's public ledger)     → Person B
   scripts/cardano/   CLIs: fund, mint, advance, verify, negative proofs    → Person A
 deployments/  Public manifests (policy id, script address, role keys)
 docs/         Team plan, Cardano checklist, test report, evidence
@@ -64,7 +69,9 @@ cd contracts/cardano && aiken check         # 12 tests
 cd app && npm run test:cardano              # no network, no keys
 cd app && npm run cardano:report            # rewrites docs/CARDANO-TEST-REPORT.md from a real run
 
-# Midnight contract: see contracts/midnight/README.md
+# Midnight contract: simulator tests (compiled circuits, no network)
+cd contracts/midnight && npm install && npm run compile && npm test && npm run test:service
+cd app && npm run test:midnight             # Auction page calls → service → verified sale
 ```
 
 Copy `.env.example` to `app/.env.local` for chain settings.
@@ -77,36 +84,60 @@ Read-only commands that need no wallet: `npm run cardano:lots`, `npm run cardano
 To record steps from the browser, connect a wallet whose key is one of the five registered roles
 (setup in the [checklist](docs/CARDANO-CHECKLIST.md), section "D7b"). Never put a seed phrase or key in the repo.
 
+### Real Midnight auctions (Preview)
+
+The Lace wallet can't pay Midnight fees yet ([lace#2274](https://github.com/input-output-hk/lace/issues/2274)), so
+auctions run through a small **bidder service** on the demo laptop that holds a funded Midnight wallet:
+
+```bash
+cd contracts/midnight && npm run service    # first sync ~2-6 min; prints MIDNIGHT_AUCTIONEER_PK=...
+```
+
+Then add to `app/.env.local`: `NEXT_PUBLIC_MIDNIGHT=service` and the printed `MIDNIGHT_AUCTIONEER_PK` (see
+`.env.example`), and restart `npm run dev`. Each auction step takes about a minute (zero-knowledge proof + a block).
+`npm run stage -- --lot <lot> --to bidding` gets an auction ready before a demo; `npm run status` prints the public
+state of an auction, which is all anyone can see. Setup from scratch: [contracts/midnight/README.md](contracts/midnight/README.md).
+
 ## Demo script (what the judges see)
 
 1. **Estate** mints a lot passport. Switching to the factory and trying to mint gets rejected.
 2. **Factory → Broker** add checkpoints. A broker trying to sign the factory step gets rejected by the contract.
-3. **Auctioneer** opens a sealed-bid auction. Three bidders bid, and only hashes appear on chain.
-4. Reveal: the threshold counts down and the highest sealed bid proves it and wins. Losing bids are never shown.
-5. The result is written to the Cardano passport as **Sold**. The **exporter** ships.
-   *Until the Midnight module is connected, the sale is typed in by the auctioneer and stored with a `demo-manual:`
-   label that shows on chain and on the lot page. It never passes for an auction result.*
-6. Scan the QR and see the full, unchangeable journey.
+3. **Auctioneer** opens a sealed-bid auction on Midnight. Three bidders bid, and only hashes appear on chain.
+4. Reveal: the price counts down and the highest sealed bid proves it and wins, at its own price. Losing bids are never shown.
+5. The result is written to the Cardano passport as **Sold**, after the server has checked it against Midnight's
+   public ledger. The **exporter** ships.
+6. Scan the QR and see the full, unchangeable journey, with a link to the auction's public record on Midnight.
+
+If Midnight is down, the auctioneer can still type the sale in by hand. It is stored with a `demo-manual:` label
+that shows on chain and on the lot page, so it never passes for an auction result. Step-by-step: [demo runbook](docs/DEMO-RUNBOOK.md).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  UI[TeaTrail web app<br/>Next.js] -- Mesh SDK + Lace --> LT[LotTracker<br/>Aiken, Cardano Preprod]
-  UI -- Midnight.js + Lace --> AU[Sealed-bid auction<br/>Compact, Midnight Preprod]
-  AU -- winner + price --> UI
-  UI -- Sold checkpoint --> LT
+  UI[TeaTrail web app<br/>Next.js] -- server builds tx, Lace signs --> LT[LotTracker<br/>Aiken, Cardano Preprod]
   UI -- read history via Blockfrost --> LT
+  UI -- auction steps --> SVC[Bidder service<br/>demo laptop, Midnight.js]
+  SVC -- sealed bids + ZK proofs --> AU[Sealed-bid auction<br/>Compact, Midnight Preview]
+  AU -- public ledger: winner + price --> VER[Sale verifier<br/>app server]
+  VER -- verified Sold checkpoint --> LT
 ```
 
-The app reads the Midnight result and writes it to Cardano. That link is app-mediated for the hackathon,
-not a trustless bridge. For Cardano writes the **server builds** the transaction (it holds the contract and the
+The app carries the Midnight result to Cardano. That link is app-mediated for the hackathon, not a trustless
+bridge, but the server checks five things on Midnight's public ledger before it builds the **Sold** transaction:
+the auction is closed with a sale, it is for this lot, the winner and the price match, and it was run by **our**
+auctioneer key (the contract code is public, so anyone could deploy a copy and pick their own winner). For Cardano writes the **server builds** the transaction (it holds the contract and the
 Blockfrost key), the **wallet signs** it, and the server submits only what it prepared itself, so the browser holds
 no key and no chain code.
 
 ## Honest limits
 
-- The Midnight auction is a draft that has not been compiled, so no real auction result reaches the passport yet.
+- **Who sees the bids.** In the demo, the bidder service on our laptop holds every demo bidder's key, so it sees
+  their bid amounts. The chain only ever holds hashes, the winner and the winning price. In production each bidder
+  would run the same code in their own wallet; that needs Lace to pay Midnight fees (lace#2274).
+- Midnight runs on **Preview**, Cardano on **Preprod**: both public test networks, not mainnet.
+- Blockfrost is closing: Cardano Preprod access ends on 30 Dec 2026, after the finale. The next step is Demeter or
+  Koios; Midnight Preview does not use Blockfrost.
 - No real Lace wallet run yet; the wallet flow is tested offline against a throwaway signer that returns what CIP-30 returns.
 - The role registry is fixed per deployment (a different registry means a different policy id and script address).
 - Contract rules proven on chain so far: all five stages in order by the right keys, and wrong transactions refused at Harvested and Exported (the other stages are proven offline against the same compiled validator).
