@@ -1,49 +1,383 @@
 @import "tailwindcss";
 
+/* ============================================================== Security Print
+   TeaTrail's world: the document language of passports and banknotes.
+   Tinted security paper, passport-cover maroon, intaglio ink, copper foil,
+   red numbering-machine serials. Square-cornered like printed documents. */
 :root {
-  --cream: #f7f3ea;
-  --paper: #fffdf8;
-  --leaf: #1f4d3a;
-  --leaf-soft: #e3ece5;
-  --gold: #b8893b;
-  --ink: #1d1d1b;
-  --muted: #6b6a63;
-  --line: #e4ddcd;
+  --paper: #f1f3ee; /* tinted security paper: cool, never cream */
+  --paper-deep: #e6e9e2;
+  --sheet: #fbfcf8; /* certificate face */
+  --ink: #16181d; /* intaglio black */
+  --ink-2: #454a52;
+  --muted: #646a72;
+  --rule: #d5d9d0;
+  --rule-2: #b9c0b5;
+  --maroon: #1d4a38; /* passport cover (deep tea green) */
+  --maroon-deep: #143428;
+  --maroon-ink: #e8f1eb;
+  --maroon-soft: #a9c7b7;
+  --copper: #a8662d; /* foil / tea liquor */
+  --copper-ink: #87501f;
+  --serial: #17794a; /* numbering-machine green */
+  --guilloche: #2f6b55;
+  --iris-a: #e2e8ec; /* cool steel: the underprint never reads as cream */
+  --iris-b: #e1eee5;
+  --iris-c: #dfe7f0;
+  --ok: #24614b;
+  --ok-soft: #e2eee6;
+  --warn: #7a4f0e;
+  --warn-soft: #fbf3e2;
+  --warn-line: #e6cf9c;
+  --danger: #8f2d1f;
+  --danger-soft: #fbeeea;
+  --danger-line: #e8c2b8;
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --shadow-sheet: 0 1px 1px rgb(22 24 29 / 0.04), 0 10px 30px -14px rgb(22 24 29 / 0.22);
+  --shadow-lift: 0 2px 4px rgb(22 24 29 / 0.05), 0 16px 36px -16px rgb(22 24 29 / 0.28);
+}
+
+@theme {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --radius-doc: 12px; /* boxes, sheets, panels */
+  --radius-ctl: 8px; /* buttons, inputs, chips, notices */
 }
 
 @theme inline {
-  --color-cream: var(--cream);
   --color-paper: var(--paper);
-  --color-leaf: var(--leaf);
-  --color-leaf-soft: var(--leaf-soft);
-  --color-gold: var(--gold);
+  --color-paper-deep: var(--paper-deep);
+  --color-sheet: var(--sheet);
   --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
-  --color-line: var(--line);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-serif: ui-serif, Georgia, "Times New Roman", serif;
+  --color-rule: var(--rule);
+  --color-rule-2: var(--rule-2);
+  --color-maroon: var(--maroon);
+  --color-maroon-deep: var(--maroon-deep);
+  --color-maroon-ink: var(--maroon-ink);
+  --color-maroon-soft: var(--maroon-soft);
+  --color-copper: var(--copper);
+  --color-copper-ink: var(--copper-ink);
+  --color-serial: var(--serial);
+  --color-guilloche: var(--guilloche);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, monospace;
 }
 
+/* ============================================================== base */
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--rule-2) var(--paper);
+}
 body {
-  background: var(--cream);
+  background: var(--paper);
   color: var(--ink);
 }
+::selection {
+  background: var(--maroon);
+  color: var(--maroon-ink);
+}
+:focus-visible {
+  outline: 2px solid var(--maroon);
+  outline-offset: 2px;
+}
+a {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+input,
+textarea {
+  caret-color: var(--maroon);
+}
 
-.card {
-  @apply rounded-xl border border-line bg-paper p-5;
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-8;
+  }
+
+  /* ------------------------------------------------ type */
+  /* expanded grotesk display: wide like a passport's headings, tight as it grows */
+  .display {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  .headline {
+    font-family: var(--font-display);
+    font-stretch: 118%;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  .lede {
+    @apply text-[17px] leading-relaxed text-ink-2;
+    max-width: 60ch;
+    text-wrap: pretty;
+  }
+  /* small caps-style field label for document data (Region, Weight, ...) */
+  .field {
+    @apply block text-[10.5px] font-semibold uppercase text-muted;
+    font-stretch: 112%;
+    letter-spacing: 0.1em;
+  }
+  .label {
+    @apply mb-1.5 block text-[13px] font-medium text-ink-2;
+  }
+  .mono {
+    @apply font-mono text-xs break-all;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  /* numbering-machine serial: red, spaced, tabular */
+  .serial {
+    @apply font-mono text-serial;
+    font-variant-numeric: tabular-nums slashed-zero;
+    letter-spacing: 0.08em;
+  }
+
+  /* ------------------------------------------------ surfaces */
+  /* a printed certificate: face, hairline security border inset from the edge */
+  .sheet {
+    @apply relative rounded-doc bg-sheet;
+    box-shadow: inset 0 0 0 1px var(--rule-2), inset 0 0 0 5px var(--sheet), inset 0 0 0 6px var(--rule), var(--shadow-sheet);
+  }
+  /* iris underprint: the split-fountain wash security paper is printed on */
+  .underprint {
+    background:
+      radial-gradient(120% 90% at 100% 0%, var(--iris-c) 0%, transparent 55%),
+      radial-gradient(90% 80% at 0% 100%, var(--iris-a) 0%, transparent 60%),
+      linear-gradient(115deg, var(--iris-a), var(--iris-b) 45%, var(--iris-c));
+  }
+  .panel {
+    @apply rounded-doc border border-rule bg-sheet p-5;
+  }
+  .panel-quiet {
+    @apply rounded-doc border border-dashed border-rule-2 p-5;
+  }
+  /* maroon passport-cover field */
+  .cover {
+    @apply bg-maroon text-maroon-ink;
+  }
+  .cover ::selection {
+    background: var(--maroon-ink);
+    color: var(--maroon);
+  }
+
+  /* security-envelope tint: the pattern printed inside an envelope so the cheque can't be read */
+  .tint {
+    background-color: var(--maroon-deep);
+    background-image:
+      repeating-linear-gradient(45deg, rgb(255 255 255 / 0.07) 0 2px, transparent 2px 6px),
+      repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 5px);
+  }
+  .tint-light {
+    background-color: var(--paper-deep);
+    background-image:
+      repeating-linear-gradient(45deg, rgb(22 24 29 / 0.07) 0 2px, transparent 2px 6px),
+      repeating-linear-gradient(-45deg, rgb(22 24 29 / 0.05) 0 1px, transparent 1px 5px);
+  }
+
+  .card-link {
+    transition: box-shadow 220ms var(--ease-out), transform 220ms var(--ease-out), background-color 150ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card-link:hover {
+      box-shadow: var(--shadow-lift);
+      transform: translateY(-2px);
+    }
+  }
+  .card-link:active {
+    transform: scale(0.99);
+  }
+
+  /* ------------------------------------------------ controls */
+  .btn,
+  .btn-ghost,
+  .btn-quiet,
+  .btn-light {
+    @apply inline-flex items-center justify-center gap-2 rounded-ctl px-4 py-2.5 text-sm font-semibold select-none disabled:cursor-not-allowed disabled:opacity-40;
+    font-stretch: 108%;
+    letter-spacing: 0.01em;
+    transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+  }
+  .btn {
+    @apply bg-maroon text-maroon-ink;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 2px rgb(20 52 40 / 0.35);
+  }
+  .btn-ghost {
+    @apply border border-ink/70 bg-transparent text-ink;
+  }
+  .btn-light {
+    @apply bg-maroon-ink text-maroon-deep;
+  }
+  .btn-quiet {
+    @apply px-2.5 py-1.5 font-medium text-ink-2;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover:not(:disabled) { background: var(--maroon-deep); }
+    .btn-ghost:hover:not(:disabled) { background: var(--ink); color: var(--sheet); }
+    .btn-light:hover:not(:disabled) { background: #fff; }
+    .btn-quiet:hover:not(:disabled) { color: var(--ink); background: rgb(22 24 29 / 0.05); }
+  }
+  .btn:active:not(:disabled),
+  .btn-ghost:active:not(:disabled),
+  .btn-light:active:not(:disabled),
+  .btn-quiet:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .input {
+    @apply w-full rounded-ctl border border-rule-2 bg-white px-3.5 py-2.5 text-sm text-ink outline-none placeholder:text-muted;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .input:focus {
+    border-color: var(--maroon);
+    box-shadow: 0 0 0 3px rgb(29 74 56 / 0.14);
+  }
+  .input:focus-visible {
+    outline: none;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-ctl border border-rule-2 bg-sheet px-2.5 py-1.5 text-xs font-semibold text-ink select-none;
+    font-stretch: 108%;
+    transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .chip[aria-pressed="true"] {
+    @apply border-ink bg-ink text-sheet;
+  }
+  .chip:active {
+    transform: scale(0.96);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .chip[aria-pressed="false"]:hover { border-color: var(--ink); }
+  }
+
+  /* ------------------------------------------------ notices */
+  .notice {
+    @apply rounded-ctl border p-3.5 text-sm;
+  }
+  .notice-ok {
+    @apply border-ok/25 bg-ok-soft text-ok;
+  }
+  .notice-warn {
+    @apply border-warn-line bg-warn-soft text-warn;
+  }
+  .notice-danger {
+    @apply border-danger-line bg-danger-soft text-danger;
+  }
 }
-.btn {
-  @apply rounded-lg bg-leaf px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-40;
+
+/* ============================================================== motion (Emil Kowalski) */
+/* appears after an action: fades up instead of popping; a transition, so it stays interruptible */
+.enter {
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
 }
-.btn-ghost {
-  @apply rounded-lg border border-line bg-paper px-4 py-2 text-sm font-medium text-ink hover:bg-cream disabled:opacity-40;
+@starting-style {
+  .enter {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
-.input {
-  @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-leaf;
+
+/* first-visit reveal (landing hero, scanned passport): non-uniform --d per item */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
-.label {
-  @apply mb-1 block text-xs font-medium uppercase tracking-wide text-muted;
+.rise {
+  animation: rise 460ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
 }
-.mono {
-  @apply font-mono text-xs break-all;
+
+/* the guilloche draws itself once, like a plate being engraved */
+@keyframes engrave {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.engrave path {
+  stroke-dasharray: 1;
+  animation: engrave 2.2s var(--ease-in-out) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* the seal locks onto the finished rosette: a stamp coming down, slightly rotated, landing crisp */
+@keyframes seal-lock {
+  from {
+    opacity: 0;
+    transform: scale(1.16) rotate(-20deg);
+    filter: blur(3px);
+  }
+}
+.seal-lock {
+  animation: seal-lock 480ms var(--ease-out) both;
+  animation-delay: var(--d, 2300ms);
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.fill-in {
+  transform-origin: left center;
+  animation: fill 520ms var(--ease-in-out) both;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes pulse-dot {
+  50% {
+    opacity: 0.3;
+  }
+}
+.pulse-dot {
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled),
+  .btn-ghost:active:not(:disabled),
+  .btn-light:active:not(:disabled),
+  .btn-quiet:active:not(:disabled),
+  .chip:active,
+  .card-link:active,
+  .card-link:hover {
+    transform: none;
+  }
+  .enter {
+    transition: opacity 200ms ease;
+  }
+  .rise {
+    animation: fade 200ms ease both;
+  }
+  .seal-lock {
+    animation: fade 200ms ease both;
+  }
+  .engrave path,
+  .fill-in,
+  .pulse-dot {
+    animation: none;
+  }
 }

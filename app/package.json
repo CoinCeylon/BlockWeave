@@ -29,10 +29,12 @@
     "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "5.0.1",
     "@midnight-ntwrk/midnight-js-protocol": "5.0.1",
     "@midnight-ntwrk/midnight-js-types": "5.0.1",
+    "@number-flow/react": "^0.6.2",
     "next": "16.4.6",
     "qrcode.react": "^4.2.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "sonner": "^2.0.8"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
