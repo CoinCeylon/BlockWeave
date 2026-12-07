@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { createCircuitContext, createConstructorContext, sampleContractAddress } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, Phase } from "../../src/lib/midnight/generated/index.js";
-import { checkSale, createMidnightSaleVerifier, viewFromLedger } from "../../src/lib/midnight/saleVerifier";
+import { PREVIEW_INDEXER, checkSale, createMidnightSaleVerifier, midnightVerifierConfigFromEnv, viewFromLedger } from "../../src/lib/midnight/saleVerifier";
 
 type Party = { secretKey: Uint8Array; bidAmount: bigint; bidSalt: Uint8Array };
 const witnesses = {
@@ -96,4 +96,17 @@ test("verifier: an unreachable indexer throws (chainTx turns it into 'could not 
 
 test("config: a malformed auctioneer key is refused at startup", () => {
   assert.throws(() => createMidnightSaleVerifier({ indexer: "x", indexerWS: "x", auctioneerPk: "nope" }), /64 hex/);
+});
+
+test("config from env: off without MIDNIGHT_AUCTIONEER_PK, Preview by default, overrides and bad keys", () => {
+  const pk = "A092296A50FD3BAD2271D3DB140F4DC85C62D4A1AF60D36EA302BDCA2949B490";
+  assert.equal(midnightVerifierConfigFromEnv({}), null);
+  assert.equal(midnightVerifierConfigFromEnv({ MIDNIGHT_AUCTIONEER_PK: "  " }), null);
+  assert.deepEqual(midnightVerifierConfigFromEnv({ MIDNIGHT_AUCTIONEER_PK: ` ${pk} ` }), { ...PREVIEW_INDEXER, auctioneerPk: pk.toLowerCase() });
+  assert.deepEqual(
+    midnightVerifierConfigFromEnv({ MIDNIGHT_AUCTIONEER_PK: pk, MIDNIGHT_INDEXER: "http://i", MIDNIGHT_INDEXER_WS: "ws://i" }),
+    { indexer: "http://i", indexerWS: "ws://i", auctioneerPk: pk.toLowerCase() },
+  );
+  assert.throws(() => midnightVerifierConfigFromEnv({ MIDNIGHT_AUCTIONEER_PK: "a092296a" }), /64 hex/);
+  assert.equal(typeof createMidnightSaleVerifier(midnightVerifierConfigFromEnv({ MIDNIGHT_AUCTIONEER_PK: pk })!), "function");
 });

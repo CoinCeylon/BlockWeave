@@ -78,6 +78,30 @@ export function viewFromLedger(
   };
 }
 
+/** Midnight's own Preview indexer (no API key). The TeaTrail auctions run on Preview. */
+export const PREVIEW_INDEXER = {
+  indexer: "https://indexer.preview.midnight.network/api/v4/graphql",
+  indexerWS: "wss://indexer.preview.midnight.network/api/v4/graphql/ws",
+};
+
+/**
+ * The verifier config from the server environment (app/.env.local):
+ *   MIDNIGHT_AUCTIONEER_PK   required to turn verification on (printed by `npm run service` at start)
+ *   MIDNIGHT_INDEXER / MIDNIGHT_INDEXER_WS   optional, default Midnight Preview
+ * Returns null when MIDNIGHT_AUCTIONEER_PK is not set (the server then refuses "midnight" sales and the UI
+ * offers the labelled demo-manual sale). Throws if the key is set but malformed.
+ */
+export function midnightVerifierConfigFromEnv(env: Record<string, string | undefined> = process.env): MidnightVerifierConfig | null {
+  const pk = env.MIDNIGHT_AUCTIONEER_PK?.trim().toLowerCase();
+  if (!pk) return null;
+  if (!HEX64.test(pk)) throw new Error("MIDNIGHT_AUCTIONEER_PK must be 64 hex characters");
+  return {
+    indexer: env.MIDNIGHT_INDEXER?.trim() || PREVIEW_INDEXER.indexer,
+    indexerWS: env.MIDNIGHT_INDEXER_WS?.trim() || PREVIEW_INDEXER.indexerWS,
+    auctioneerPk: pk,
+  };
+}
+
 /** The SaleVerifier for getChainServer(). `read` is injectable for tests. */
 export function createMidnightSaleVerifier(cfg: MidnightVerifierConfig, read: AuctionReader = indexerAuctionReader(cfg)): SaleVerifier {
   if (!HEX64.test(cfg.auctioneerPk.toLowerCase())) throw new Error("MIDNIGHT_AUCTIONEER_PK must be 64 hex characters");
