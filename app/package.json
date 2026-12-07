@@ -18,15 +18,23 @@
     "cardano:negative": "tsx scripts/cardano/negative.ts",
     "cardano:lots": "tsx scripts/cardano/lots.ts",
     "cardano:verify": "tsx scripts/cardano/verify-lot.ts",
-    "cardano:report": "tsx scripts/cardano/report.ts"
+    "cardano:report": "tsx scripts/cardano/report.ts",
+    "test:midnight": "tsx --test \"tests/midnight/*.test.ts\"",
+    "midnight:sync": "node -e \"for (const f of ['index.js','index.d.ts']) require('fs').copyFileSync('../contracts/midnight/managed/sealed_auction/contract/'+f, 'src/lib/midnight/generated/'+f)\""
   },
   "dependencies": {
     "@meshsdk/core": "1.9.1",
     "@meshsdk/core-cst": "1.9.1",
+    "@midnight-ntwrk/compact-runtime": "0.21.0",
+    "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "5.0.1",
+    "@midnight-ntwrk/midnight-js-protocol": "5.0.1",
+    "@midnight-ntwrk/midnight-js-types": "5.0.1",
+    "@number-flow/react": "^0.6.2",
     "next": "16.4.6",
     "qrcode.react": "^4.2.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "sonner": "^2.0.8"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

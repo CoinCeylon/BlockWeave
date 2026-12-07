@@ -6,6 +6,7 @@
 import type { AuctionState, LotWithHistory, Party, Sale } from "../types";
 import { chainSource } from "./cardano";
 import { mockSource } from "./mock";
+import "./midnight"; // Person B: registers the Midnight auction when NEXT_PUBLIC_MIDNIGHT=service
 
 export type NewLotInput = {
   region: string;
