@@ -12,7 +12,8 @@
     "status": "tsx cli/status.ts",
     "doctor": "tsx cli/doctor.ts",
     "service": "tsx cli/service.ts",
-    "test:service": "tsx --test test/service.test.ts"
+    "stage": "tsx cli/stage-auction.ts",
+    "test:service": "tsx --test test/service.test.ts test/stage.test.ts"
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.21.0",
