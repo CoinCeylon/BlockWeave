@@ -13,6 +13,7 @@ import { Mrz, Rosette, Seal, Specimen } from "@/components/Security";
 import { getSource, isChainMode } from "@/lib/data";
 import { isManualSale, MANUAL_PREFIX } from "@/lib/cardano/saleHandoff";
 import { STAGES, type LotWithHistory } from "@/lib/types";
+import { lotCode } from "@/lib/lotCode";
 
 type ChainExtra = { chain?: { historyOk: boolean; problems: string[] } };
 const d = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
@@ -88,7 +89,7 @@ export default function LotPage() {
         <section className="sheet overflow-hidden">
           <header className="cover rise flex items-center justify-between gap-4 px-5 py-4 sm:px-8" style={d(0)}>
             <p className="text-[13px] font-bold uppercase tracking-[0.18em]" style={{ fontStretch: "125%" }}>Lot passport · Ceylon tea</p>
-            <p className="font-mono text-[11px] tracking-[0.12em] text-maroon-soft">{lot.lotName.slice(0, 8).toUpperCase()}</p>
+            <p className="font-mono text-[11px] tracking-[0.12em] text-maroon-soft">{lotCode(lot.lotName)}</p>
           </header>
 
           <div className="underprint relative isolate px-5 pt-7 pb-6 sm:px-8 sm:pt-9">

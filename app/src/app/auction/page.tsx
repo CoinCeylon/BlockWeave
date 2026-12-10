@@ -9,6 +9,7 @@ import { StageBadge } from "@/components/Journey";
 import { getSource, isChainMode } from "@/lib/data";
 import { auctionConnected } from "@/lib/data/auction";
 import { midnightEnabled, midnightName } from "@/lib/data/midnight";
+import { lotCode } from "@/lib/lotCode";
 import { HandoffError, MANUAL_PREFIX, manualSale, saleFromAuction } from "@/lib/cardano/saleHandoff";
 import { nameOf } from "@/lib/data/mock";
 import type { AuctionState } from "@/lib/types";
@@ -135,7 +136,7 @@ export default function AuctionPage() {
             <select id="lot" className="input" value={lot?.lotName} onChange={(e) => setSelected(e.target.value)}>
               {candidates.map((l) => (
                 <option key={l.lotName} value={l.lotName}>
-                  {l.region} · {l.grade} · {l.weightKg.toLocaleString()} kg ({l.stage})
+                  {lotCode(l.lotName)} · {l.region} · {l.grade} · {l.weightKg.toLocaleString()} kg ({l.stage})
                 </option>
               ))}
             </select>

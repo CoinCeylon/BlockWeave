@@ -8,6 +8,7 @@ import { StageBadge, StageBar } from "@/components/Journey";
 import { getSource, isChainMode } from "@/lib/data";
 import { nextStage } from "@/lib/rules";
 import { ROLE_FOR_STAGE, type LotWithHistory } from "@/lib/types";
+import { lotCode } from "@/lib/lotCode";
 import { useLots } from "@/lib/useLots";
 import { useParty, useWriteGate } from "@/lib/useParty";
 
@@ -24,7 +25,7 @@ function LotOption({ l, on, onPick }: { l: LotWithHistory; on: boolean; onPick: 
         {on && <CheckIcon className="h-3 w-3" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{l.region} · {l.grade}</span>
+        <span className="block truncate text-sm font-medium">{l.region} · {l.grade} <span className="num text-xs font-normal text-muted">{lotCode(l.lotName)}</span></span>
         <span className="num block text-xs text-muted">
           {l.weightKg.toLocaleString()} kg · {n ? `next: ${n}` : "journey complete"}
         </span>
@@ -107,6 +108,7 @@ export default function CheckpointPage() {
             <div>
               <p className="text-sm text-muted">{lot.estateName}</p>
               <p className="headline text-2xl">{lot.region} <span className="text-maroon">{lot.grade}</span></p>
+              <p className="num text-xs text-muted">Lot {lotCode(lot.lotName)}</p>
             </div>
             <StageBar stage={lot.stage} labels />
 
