@@ -1,0 +1,779 @@
+{
+  "generatedAt": "2026-12-10T03:33:46.897Z",
+  "network": "preprod",
+  "schemaVersion": 2,
+  "note": "evaluation only: nothing signed, nothing submitted, no collateral at risk; the expected outcome of each case is computed by the TypeScript rule mirror",
+  "policyId": "ff363d0662f20d8021270482ba8a611331283cbd1fa547ba0a27b5eb",
+  "scriptAddress": "addr_test1wrlnv0gxvteqmqppyuzg9w52vyfnz2puh50623a6pgnmt6ccwlsua",
+  "lotName": "4f5d0b981d076ab2517e9ef1eede3079a40f1161b850dd43252f8649b900c09a",
+  "lotUtxo": "9e93b5f921bd6409c09f89b2115ffd939449803311d9645bf05c7a34e704e986#0",
+  "stage": "Harvested",
+  "nextStage": "Processed",
+  "controlAccepted": true,
+  "accepted": 23,
+  "refused": 64,
+  "fail": 0,
+  "inconclusive": 0,
+  "results": [
+    {
+      "id": "processed-1",
+      "group": "control",
+      "label": "control: the valid Harvested -> Processed checkpoint, signed by the factory",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-2",
+      "group": "field",
+      "label": "processing.factoryId = \"\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"2d73582f-58b7-423b-84e6-54f401e87762\\\""
+    },
+    {
+      "id": "processed-3",
+      "group": "field",
+      "label": "processing.factoryId = \"xxxxxxxxxxxx\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"dabee8f7-7f6b-43e5-8647-e9ca868dd901\\\""
+    },
+    {
+      "id": "processed-4",
+      "group": "field",
+      "label": "processing.factoryId = \"FAC-DEMO-001\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-5",
+      "group": "field",
+      "label": "processing.factoryId = \"FAC-DEMO-00\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-6",
+      "group": "field",
+      "label": "processing.factoryRegistrationNo = \"\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"c185786b-9453-499d-ae33-930d5387fc08\\\""
+    },
+    {
+      "id": "processed-7",
+      "group": "field",
+      "label": "processing.factoryRegistrationNo = \"xxxxxxxxxxxx\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"fdf21e92-5f7b-4e92-96a5-ee2ba9d9aa89\\\""
+    },
+    {
+      "id": "processed-8",
+      "group": "field",
+      "label": "processing.factoryRegistrationNo = \"MF-DEMO-001x\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-9",
+      "group": "field",
+      "label": "processing.factoryRegistrationNo = \"MF-DEMO-00\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-10",
+      "group": "field",
+      "label": "processing.leafReceivedDay = 20788",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-11",
+      "group": "field",
+      "label": "processing.leafReceivedDay = 20786",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"65514447-343d-44c5-97f1-f511724f3858\\\""
+    },
+    {
+      "id": "processed-12",
+      "group": "field",
+      "label": "processing.leafReceivedDay = 0",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"4d98b425-efd2-49a3-92f9-a08598741535\\\""
+    },
+    {
+      "id": "processed-13",
+      "group": "field",
+      "label": "processing.leafReceivedDay = 10000000000000000",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"21f9a589-d1be-44b3-97bf-9439a3efce69\\\""
+    },
+    {
+      "id": "processed-14",
+      "group": "field",
+      "label": "processing.leafReceivedDay = -20787",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"60452a57-6c6c-47c9-a6ac-79ba4584f8cf\\\""
+    },
+    {
+      "id": "processed-15",
+      "group": "field",
+      "label": "processing.receivedGreenLeafWeightG = 500001",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"15e4ddb6-08cc-476f-a269-f0a2dd82b04f\\\""
+    },
+    {
+      "id": "processed-16",
+      "group": "field",
+      "label": "processing.receivedGreenLeafWeightG = 499999",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"0fdeb904-324d-454b-abfe-377d542ec754\\\""
+    },
+    {
+      "id": "processed-17",
+      "group": "field",
+      "label": "processing.receivedGreenLeafWeightG = 0",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"095220ac-245f-43d4-b398-f3ca851bc7d1\\\""
+    },
+    {
+      "id": "processed-18",
+      "group": "field",
+      "label": "processing.receivedGreenLeafWeightG = 10000000000000000",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"5b6df4f4-d51a-4056-b77d-3309fcb4edb2\\\""
+    },
+    {
+      "id": "processed-19",
+      "group": "field",
+      "label": "processing.receivedGreenLeafWeightG = -500000",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"310ec29c-8c64-4e01-b36b-c75462281ef4\\\""
+    },
+    {
+      "id": "processed-20",
+      "group": "field",
+      "label": "processing.rejectedLeafWeightG = 1",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-21",
+      "group": "field",
+      "label": "processing.rejectedLeafWeightG = -1",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"99643e4f-0c43-4473-9548-4a02cf35e776\\\""
+    },
+    {
+      "id": "processed-22",
+      "group": "field",
+      "label": "processing.rejectedLeafWeightG = 10000000000000000",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"849d4f4e-bcd0-4a30-a4c6-4276171f7a08\\\""
+    },
+    {
+      "id": "processed-23",
+      "group": "field",
+      "label": "processing.manufacturingBatchNo = \"\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"9be4c2b2-c86c-41fe-a414-e66d33b52e55\\\""
+    },
+    {
+      "id": "processed-24",
+      "group": "field",
+      "label": "processing.manufacturingBatchNo = \"xxxxxxxxxxxx\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"79fb0bcb-3d56-438f-baf6-e45d0beb1e47\\\""
+    },
+    {
+      "id": "processed-25",
+      "group": "field",
+      "label": "processing.manufacturingBatchNo = \"MB-12100323x\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-26",
+      "group": "field",
+      "label": "processing.manufacturingBatchNo = \"MB-1210032\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-27",
+      "group": "field",
+      "label": "processing.manufacturingDay = 20789",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-28",
+      "group": "field",
+      "label": "processing.manufacturingDay = 20787",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-29",
+      "group": "field",
+      "label": "processing.manufacturingDay = 0",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"d6d5cb39-a063-4b8d-aa46-6a7e9d887396\\\""
+    },
+    {
+      "id": "processed-30",
+      "group": "field",
+      "label": "processing.manufacturingDay = 10000000000000000",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-31",
+      "group": "field",
+      "label": "processing.manufacturingDay = -20788",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"7f5e95aa-8680-4433-85f9-80ea25f947c9\\\""
+    },
+    {
+      "id": "processed-32",
+      "group": "field",
+      "label": "processing.teaType = \"\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"99813e9b-12ea-4d61-9b4a-1e7159d55673\\\""
+    },
+    {
+      "id": "processed-33",
+      "group": "field",
+      "label": "processing.teaType = \"xxxxxxxxxxxx\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"60a0d784-c09f-4ab1-9845-26df94bd157b\\\""
+    },
+    {
+      "id": "processed-34",
+      "group": "field",
+      "label": "processing.teaType = \"Black teax\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-35",
+      "group": "field",
+      "label": "processing.teaType = \"Black te\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-36",
+      "group": "field",
+      "label": "processing.manufacturingMethod = \"\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"baa77679-3451-40b4-b7a4-aff38ae318f0\\\""
+    },
+    {
+      "id": "processed-37",
+      "group": "field",
+      "label": "processing.manufacturingMethod = \"xxxxxxxxxxxx\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"aaef7595-a51a-4e69-af53-29c05418d6be\\\""
+    },
+    {
+      "id": "processed-38",
+      "group": "field",
+      "label": "processing.manufacturingMethod = \"Orthodoxx\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-39",
+      "group": "field",
+      "label": "processing.manufacturingMethod = \"Orthodo\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-40",
+      "group": "field",
+      "label": "processing.teaGrade = \"\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"87c2ac57-2ed9-43bc-8db5-4974fcfbd6aa\\\""
+    },
+    {
+      "id": "processed-41",
+      "group": "field",
+      "label": "processing.teaGrade = \"xxxxxxxxxxxx\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"26611e77-07ea-4fe9-988a-fde5c7342bbe\\\""
+    },
+    {
+      "id": "processed-42",
+      "group": "field",
+      "label": "processing.teaGrade = \"BOPx\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-43",
+      "group": "field",
+      "label": "processing.teaGrade = \"BO\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-44",
+      "group": "field",
+      "label": "processing.madeTeaWeightG = 110001",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"d752cd75-cb83-4a95-aa48-725c3fcf702e\\\""
+    },
+    {
+      "id": "processed-45",
+      "group": "field",
+      "label": "processing.madeTeaWeightG = 109999",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"7aedba79-f605-46d0-ab8b-89e3355551ab\\\""
+    },
+    {
+      "id": "processed-46",
+      "group": "field",
+      "label": "processing.madeTeaWeightG = 0",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"d1b0f005-022b-4717-b00c-398bcf2e4b11\\\""
+    },
+    {
+      "id": "processed-47",
+      "group": "field",
+      "label": "processing.madeTeaWeightG = 10000000000000000",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"dd18069b-79b4-4b67-aecd-076ac08f6076\\\""
+    },
+    {
+      "id": "processed-48",
+      "group": "field",
+      "label": "processing.madeTeaWeightG = -110000",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"a1ff16e1-7fdb-4250-82f9-e6fc6524f5e1\\\""
+    },
+    {
+      "id": "processed-49",
+      "group": "field",
+      "label": "processing.factoryInvoiceNo = \"\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"a6c0a255-55a4-4207-b2df-6c88aa65d0a6\\\""
+    },
+    {
+      "id": "processed-50",
+      "group": "field",
+      "label": "processing.factoryInvoiceNo = \"xxxxxxxxxxxx\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"043c610c-ed63-456c-b1eb-77863a562968\\\""
+    },
+    {
+      "id": "processed-51",
+      "group": "field",
+      "label": "processing.factoryInvoiceNo = \"INV-12100323\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-52",
+      "group": "field",
+      "label": "processing.factoryInvoiceNo = \"INV-1210032\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-53",
+      "group": "field",
+      "label": "processing.sellingMark = \"\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"35c71793-5180-4df9-84f5-4c5c85637d08\\\""
+    },
+    {
+      "id": "processed-54",
+      "group": "field",
+      "label": "processing.sellingMark = \"xxxxxxxxxxxx\"",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"3605799a-bb0f-4cc5-a49f-bad0c3641a7b\\\""
+    },
+    {
+      "id": "processed-55",
+      "group": "field",
+      "label": "processing.sellingMark = \"HIGHLAND DEM\"",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-56",
+      "group": "field",
+      "label": "processing.packageCount = 11",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-57",
+      "group": "field",
+      "label": "processing.packageCount = 9",
+      "expect": "accepted",
+      "verdict": "PASS",
+      "outcome": "accepted"
+    },
+    {
+      "id": "processed-58",
+      "group": "field",
+      "label": "processing.packageCount = 0",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"622a5e1e-f296-4d8e-a45a-9466f9f20194\\\""
+    },
+    {
+      "id": "processed-59",
+      "group": "field",
+      "label": "processing.packageCount = 10000000000000000",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"cccaab95-e951-4d1d-bb93-d7ee1a132441\\\""
+    },
+    {
+      "id": "processed-60",
+      "group": "field",
+      "label": "processing.packageCount = -10",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"9c67cc9f-8dc6-4153-8ca3-380e96d73dca\\\""
+    },
+    {
+      "id": "processed-61",
+      "group": "field",
+      "label": "processing.dispatchNetWeightG = 110001",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"95566de6-3fc8-4461-ac50-4ee09ad1afd8\\\""
+    },
+    {
+      "id": "processed-62",
+      "group": "field",
+      "label": "processing.dispatchNetWeightG = 109999",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"9f4a38f2-9f02-4d65-afa8-8e6fd9480ef0\\\""
+    },
+    {
+      "id": "processed-63",
+      "group": "field",
+      "label": "processing.dispatchNetWeightG = 0",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"05203400-f117-4d00-8cb7-771c467a3e4b\\\""
+    },
+    {
+      "id": "processed-64",
+      "group": "field",
+      "label": "processing.dispatchNetWeightG = 10000000000000000",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"90e99486-bc12-4ed3-b0ec-864c0bea52eb\\\""
+    },
+    {
+      "id": "processed-65",
+      "group": "field",
+      "label": "processing.dispatchNetWeightG = -110000",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"530f182c-7554-4afe-a4a8-0f174ed73c08\\\""
+    },
+    {
+      "id": "processed-66",
+      "group": "who-signs",
+      "label": "estate signs and is recorded as the holder",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"d5d2ced4-1ab9-4106-9dd4-cd02882fa297\\\""
+    },
+    {
+      "id": "processed-67",
+      "group": "who-signs",
+      "label": "the right role signs but the estate is recorded as the holder",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"cb4070bf-a461-4513-ae7d-63234c4ad5ff\\\""
+    },
+    {
+      "id": "processed-68",
+      "group": "who-signs",
+      "label": "broker signs and is recorded as the holder",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"b710420f-b594-466f-9297-fa0dc982ba4c\\\""
+    },
+    {
+      "id": "processed-69",
+      "group": "who-signs",
+      "label": "the right role signs but the broker is recorded as the holder",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"e8eb3a80-6f1c-497e-8351-35961d3b13a4\\\""
+    },
+    {
+      "id": "processed-70",
+      "group": "who-signs",
+      "label": "auctioneer signs and is recorded as the holder",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"f5ebd1d9-0df3-40b4-b9f7-bc76906ca657\\\""
+    },
+    {
+      "id": "processed-71",
+      "group": "who-signs",
+      "label": "the right role signs but the auctioneer is recorded as the holder",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"6d47d132-ec8c-4257-b356-ffd61cfea5db\\\""
+    },
+    {
+      "id": "processed-72",
+      "group": "who-signs",
+      "label": "exporter signs and is recorded as the holder",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"ce46fc72-cbdc-4cfd-a373-3e56c5c3dddb\\\""
+    },
+    {
+      "id": "processed-73",
+      "group": "who-signs",
+      "label": "the right role signs but the exporter is recorded as the holder",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"3884178b-e2dd-461c-82aa-0aa9dc6f3b74\\\""
+    },
+    {
+      "id": "processed-74",
+      "group": "who-signs",
+      "label": "stranger signs and is recorded as the holder",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"da79ed8a-d234-4b2c-98a6-21992aac8a1c\\\""
+    },
+    {
+      "id": "processed-75",
+      "group": "who-signs",
+      "label": "the right role signs but the stranger is recorded as the holder",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"5c8134ae-33d0-47ce-9adf-de3134c25ed4\\\""
+    },
+    {
+      "id": "processed-76",
+      "group": "header",
+      "label": "the lot id changes",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"5d6c544a-0076-4ba2-b375-d34f3b246aa0\\\""
+    },
+    {
+      "id": "processed-77",
+      "group": "header",
+      "label": "the estate changes",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"61a24525-89b2-4192-ac69-f88a32f081dc\\\""
+    },
+    {
+      "id": "processed-78",
+      "group": "header",
+      "label": "the schema version changes",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"c80d2418-dec4-4ea6-a1b0-c6e6b5d321c7\\\""
+    },
+    {
+      "id": "processed-79",
+      "group": "header",
+      "label": "the origin changes",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"d291c21a-d8da-4e43-bbc0-a75bd35b002e\\\""
+    },
+    {
+      "id": "processed-80",
+      "group": "digest",
+      "label": "no digest is added",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"7664ae46-b54f-4be8-9057-f4c67d079e6a\\\""
+    },
+    {
+      "id": "processed-81",
+      "group": "digest",
+      "label": "two digests are added",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"09a265fe-b61e-4fd7-ac3d-ae15471cdcb9\\\""
+    },
+    {
+      "id": "processed-82",
+      "group": "digest",
+      "label": "an earlier digest is rewritten",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"96b250ff-a9b8-4549-9ac4-8aa06cebb3d4\\\""
+    },
+    {
+      "id": "processed-83",
+      "group": "digest",
+      "label": "the new digest is too short",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"5a1ee1d0-82ef-4e3c-8695-7e5f375445f6\\\""
+    },
+    {
+      "id": "processed-84",
+      "group": "stage",
+      "label": "the lot goes backwards to Harvested",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"38ee5de6-2808-449d-91c1-c9f48c4e6d81\\\""
+    },
+    {
+      "id": "processed-85",
+      "group": "stage",
+      "label": "the lot skips ahead to Exported",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"af366c99-15c3-4cbd-9ff6-78adde12d98c\\\""
+    },
+    {
+      "id": "processed-86",
+      "group": "group-shape",
+      "label": "the processing group is missing",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"bc538a07-2e88-425c-a254-9a859e7c8154\\\""
+    },
+    {
+      "id": "processed-87",
+      "group": "group-shape",
+      "label": "the export group is filled too early",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"3375529e-cd41-440e-a783-8e3f566f1d46\\\""
+    }
+  ]
+}
