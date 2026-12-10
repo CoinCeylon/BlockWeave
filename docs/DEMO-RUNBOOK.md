@@ -10,9 +10,21 @@ about 8 minutes, so it is always **prepared before** the camera or the stage, wi
 do the last step or two.
 
 **A lot can be sold at auction only once.** Each recording, rehearsal and the finale needs its own lot at
-**Brokered**. Ask Gana for **5 lots** at Brokered on the `preprod-demo` deployment (`deployments/preprod-demo.json`, not in the
-repo yet) (video, 2 rehearsals, finale, 1 spare), plus the
-fully exported lot `33883bd1…7c80` for the QR scan.
+**Brokered**. **Five lots at Brokered are ready** on the `preprod-demo` deployment (`deployments/preprod-demo.json`, on
+`main`): use one for the video, two for rehearsals, one for the finale and keep one spare. The lot codes the app shows
+(and the full names to pass to `npm run stage -- --lot <lot>`):
+
+```
+F99EB295  f99eb2958674835010c2ae4a4618621cc04627bb9603c69a8d8e564f6a1ad43d
+3DAE1682  3dae168260333e838cfd19a8442a84a6b469f9fe153ce5a8498de3eac96003ea
+312BABCC  312babcc9f02b7e980a1c3e05fb430dba8d257994818ce535c31848469e264e7
+2A7A7A9D  2a7a7a9d286a58219e6d191af9c61b26d2fc7021208296f35a48f2e9db7b8a16
+88407440  88407440a44a5719548df509c7e260206429dbd07264029187eb84ef5a6c6bcd
+```
+
+For the QR scan, one of these must be taken through the whole run (auction, verified Sold, Exported) on `preprod-demo`;
+the old fully exported lot `33883bd1…7c80` is on `preprod-dev` only. Do not use a lot you want to keep for the finale
+in a rehearsal: a lot can be sold only once.
 
 ### Roles on stage: the `preprod-demo` deployment (Gana)
 

@@ -63,7 +63,7 @@ docs/         Team plan, Cardano checklist, test report, evidence
 cd app && npm install && npm run dev        # http://localhost:3000
 
 # Cardano contracts (needs Aiken v1.1.24)
-cd contracts/cardano && aiken check         # 12 tests
+cd contracts/cardano && aiken check         # 109 checks (schema v1 and v2)
 
 # Cardano off-chain code: offline tests (real validator, throwaway wallets) and the generated report
 cd app && npm run test:cardano              # no network, no keys
@@ -83,6 +83,23 @@ Set `NEXT_PUBLIC_DATA_SOURCE=chain` and `BLOCKFROST_PROJECT_ID` (a free **Prepro
 Read-only commands that need no wallet: `npm run cardano:lots`, `npm run cardano:verify -- --lot <name>`.
 To record steps from the browser, connect a wallet whose key is one of the five registered roles
 (setup in the [checklist](docs/CARDANO-CHECKLIST.md), section "D7b"). Never put a seed phrase or key in the repo.
+
+### The demo deployment (`preprod-demo`)
+
+The team demo runs on **`deployments/preprod-demo.json`**, a *hybrid* registry: the Estate, Factory and Broker keys are
+dev wallets (the CLI signs for them, so the lots are prepared before the stage) and the Auction house and Exporter keys
+are two Lace accounts, the only ones that sign live (Sold and Exported). Five lots are already at **Brokered** on it.
+
+```bash
+# set TEATRAIL_DEPLOYMENT=preprod-demo (and NEXT_PUBLIC_DATA_SOURCE=chain) in app/.env.local, then
+cd app && npm run cardano:check-address -- --auctioneer <addr> --exporter <addr>   # are the Lace accounts ready? (read only)
+cd app && npm run cardano:demo-lots -- --dry-run                                    # plan: 5 lots to Brokered, nothing signed
+```
+
+Every Cardano CLI follows `TEATRAIL_DEPLOYMENT` and refuses to act for a role whose key is not a dev wallet in that
+deployment. Setup, ADA needs and role switching: [checklist](docs/CARDANO-CHECKLIST.md) and the [demo runbook](docs/DEMO-RUNBOOK.md).
+**Schema v2** (grams, grade at the factory, evidence commitments) is on `main` as an additive server and CLI path with its
+own deployment (`preprod-v2-dev`); the team demo stays on v1, and v2 has no screens yet ([notes](docs/SCHEMA-V2-MVP.md)).
 
 ### Real Midnight auctions (Preview)
 
@@ -138,9 +155,9 @@ no key and no chain code.
 - Midnight runs on **Preview**, Cardano on **Preprod**: both public test networks, not mainnet.
 - Blockfrost is closing: Cardano Preprod access ends on 30 Dec 2026, after the finale. The next step is Demeter or
   Koios; Midnight Preview does not use Blockfrost.
-- No real Lace wallet run yet; the wallet flow is tested offline against a throwaway signer that returns what CIP-30 returns.
+- No real Lace wallet run yet (the first will be Sold and Exported on `preprod-demo`). The wallet flow is tested offline against a throwaway signer that returns what CIP-30 returns, and in the browser against a test wallet that declines to sign, so the server builds the transaction and the wallet is asked to sign it, but nothing has been signed from Lace.
 - The role registry is fixed per deployment (a different registry means a different policy id and script address).
-- Contract rules proven on chain so far: all five stages in order by the right keys, and wrong transactions refused at Harvested and Exported (the other stages are proven offline against the same compiled validator).
+- Contract rules proven on chain so far: all five stages in order by the right keys, and wrong transactions refused at Harvested and Exported (the other stages are proven offline against the same compiled validator). The same holds for schema v2: a full v2 journey and negative proofs at Harvested and Exported on Preprod; the other stages are proven offline.
 
 ## Rules
 
