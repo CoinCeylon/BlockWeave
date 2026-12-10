@@ -181,10 +181,12 @@ A v2 Sold checkpoint can now be a real Midnight sale. The v2 server uses the SAM
 
 **Mapping.** `winnerId` is the Midnight winner, `midnightAuctionId` is the auction contract address (64 hex), and `winningPriceMinorPerKg / 100` is the whole-rupee price per kg that a Midnight auction records. A price with cents (for example 1,250.50 per kg) cannot match a whole-rupee auction and is refused in words before Midnight is asked. Quantity and total are not on the Midnight ledger; the total is fixed by the contract's formula.
 
-**Questions for Person B (Kavishan), not guessed here.**
-1. Is the Midnight `winningPrice` LKR per kg (what v1 assumes), and are whole rupees acceptable for v2, or does Midnight need to carry cents?
-2. A real Midnight sale needs `winnerId` to be the 64-hex Midnight winner key and `midnightAuctionId` the contract address. The demo-manual path uses readable labels instead; the forms must offer each only for its source.
-3. The contract requires `midnightResultRef` on a Midnight sale, but Midnight produces no such value today. What should it hold (for example the closing transaction id)? The verifier does not check it yet.
+**Answers from Person B (Kavishan, 3 Dec) against the v1 contract, and what is still open.**
+1. Price: `winningPrice` is a whole number, **LKR per kg**. Answered; this is what the adapter assumes. Whether v2 may carry cents is still a design choice: a price with cents is refused for Midnight sales.
+2. Winner: a 32-byte hash of the bidder's Midnight secret key, **64 hex characters**; the auction id is the **contract address, 64 hex**. Answered; the demo-manual path keeps readable labels, and the forms must offer each only for its own sale source.
+3. `midnightResultRef`: **not answered** in his document (it predates the field). Still to ask: what should it hold (for example the closing transaction id)? The verifier does not check it yet.
+
+Also from his answers: the fifth check (the auction was run by TeaTrail's auctioneer key, `MIDNIGHT_AUCTIONEER_PK`) is the one in the shared verifier, and his view for the demo is to stay on v1 (the v2 work is not part of the demo).
 
 **Verified.** 7 tests in `saleVerifierV2.test.ts` (the mapping, every refusal, an unreachable indexer, the environment switch) and one end-to-end test in `routesV2.test.ts` through the real adapter and the real Midnight verifier with a fake ledger reader: a matching ledger lets the sale through and stores the record; a different price is refused and stores nothing; cents are refused; an unreachable indexer is reported. Three deliberate breaks of the adapter (no whole-rupee check, a changed winner, the wrong auction id field) were each caught. NOT verified: a real Midnight auction against a real Cardano v2 lot (the Midnight side runs on Preview and needs the auctioneer key and a deployed auction).
 

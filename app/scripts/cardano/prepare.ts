@@ -10,7 +10,7 @@ import { MeshWallet } from "@meshsdk/core";
 import { ROLES, type RoleName } from "../../src/lib/cardano/script";
 import { CHECKPOINT_PREP, ESTATE_PREP } from "../../src/lib/cardano/utxoPrep";
 import { getProvider, getReader, loadAddresses, loadEnv, loadMnemonic, redact } from "./chain";
-import { assertRoleAddress, loadDeployment } from "./context";
+import { heldRoles, loadDeployment, requireHeld } from "./context";
 import { buildAndSignFundingTx } from "./fundingTx";
 import { preparePendingFile } from "./journal";
 import { runPrepare, type PrepareDeps } from "./prepareRunner";
@@ -22,13 +22,14 @@ async function main() {
   const get = (n: string) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined; };
   const roleArg = get("role") ?? "estate";
   if (roleArg !== "all" && !(ROLES as readonly string[]).includes(roleArg)) throw new Error(`--role must be one of ${ROLES.join(", ")} or all`);
-  const roles: RoleName[] = roleArg === "all" ? [...ROLES] : [roleArg as RoleName];
   const timeout = Number(get("timeout") ?? 360);
   if (!Number.isFinite(timeout) || timeout <= 0) throw new Error("--timeout must be a positive number of seconds");
 
   const dep = loadDeployment();
   const addresses = loadAddresses();
-  for (const r of roles) assertRoleAddress(dep, r, addresses[r]); // wallet registry and deployment must agree
+  // "all" means every role a dev wallet holds (a demo deployment may register Lace accounts for the rest)
+  const roles: RoleName[] = roleArg === "all" ? ROLES.filter((r) => heldRoles(dep, addresses).has(r)) : [roleArg as RoleName];
+  for (const r of roles) requireHeld(dep, r, addresses); // wallet registry and deployment must agree
   const provider = getProvider(); // Mesh: fee-estimation helper only
   const reader = getReader(); // strict reads + submission
 

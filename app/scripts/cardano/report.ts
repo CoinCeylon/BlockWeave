@@ -26,6 +26,7 @@ const WHAT: Record<string, string> = {
   "envelopeV2": "Schema v2 checkpoint envelope: pinned digest vectors, wire mapping, every field bound by the digest, verification against the datum, memory and file payload stores",
   "routesV2": "Schema v2 HTTP handlers on the real v2 validator: whole journey, refusals, payload stored first, tampered and missing payloads, config",
   "buildersV2": "Schema v2 builders on the real v2 validator: mint + four checkpoints, sizes and fees, refusals, safety re-read, and a differential test of the TypeScript rule mirror against the validator",
+  "demoBatch": "Demo deployment tooling: 5 lots to Brokered one confirmed step at a time (stops on failure, resumes, waits for the chain), hybrid-registry guards, deployment selection, Lace readiness check",
   "saleVerifierV2": "Schema v2 Midnight sale check: the mapping to the v1 verifier, every refusal, unreachable indexer, the environment switch",
   "negativeProofV2": "Schema v2 negative-proof machinery on the real v2 validator: generated cases, control accepted, every defect refused as the specification says, and the proof failing when the evaluator lies or is unreachable",
   "stepRunnerV2": "Schema v2 proof runner with every side effect faked: record stored before signing, journal before submit, failure paths, recovery, no second step while one is open",

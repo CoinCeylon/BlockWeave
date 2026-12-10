@@ -37,8 +37,7 @@ async function main() {
   if (r.datum) console.log(`\nCurrent datum: ${JSON.stringify(r.datum)}`);
 
   // D4: the whole journey, every transaction that touched the NFT, in order
-  const addresses = loadAddresses();
-  const roleKeys = Object.fromEntries(ROLES.map((role) => [role, assertRoleAddress(dep, role, addresses[role])])) as Record<(typeof ROLES)[number], string>;
+  const roleKeys = Object.fromEntries(ROLES.map((role) => [role, dep.registry[role][0]])) as Record<(typeof ROLES)[number], string>;
   const j = await verifyJourney(reader, { policyId: ctx.policyId, scriptAddress: ctx.scriptAddress, roleKeys }, lot);
   console.log("\nJOURNEY (every transaction that touched the NFT, oldest first)");
   j.steps.forEach((s, n) => console.log(`  ${n === 0 ? "mint      " : `checkpoint ${n}`}  ${s.stage.padEnd(9)}  held by ${s.role ?? "unregistered key"}  tx ${s.txHash}${s.note ? `  "${s.note}"` : ""}`));

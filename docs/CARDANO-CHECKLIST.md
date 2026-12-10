@@ -107,6 +107,18 @@ The registered keys of `preprod-dev` belong to the dev wallets, so a Lace accoun
 4. `npm run cardano:derive -- --roles roles.json --name preprod-demo` writes `deployments/preprod-demo.json`.
 5. Set `TEATRAIL_DEPLOYMENT=preprod-demo` and `NEXT_PUBLIC_DATA_SOURCE=chain` in `app/.env.local`, restart `npm run dev`, press "Connect Lace" and pick the account to act as. To act as another role, switch accounts in Lace and reconnect.
 
+### Demo deployment, hybrid version (10 Dec 2026)
+
+Only the auctioneer and exporter must sign live (Sold and Exported), so only those two need Lace accounts; the estate, factory and broker steps are signed offline by the dev wallets. That cuts the Lace work from 15 signatures to the two roles that need it, and every lot is still registered with five different keys.
+
+1. In Lace create two Preprod accounts, "Auction house" and "Exporter". Fund each with 10+ tADA from the faucet and give each a separate 5 tADA collateral UTxO. Copy each one's public receive address.
+2. Check them (read only): `npm run cardano:check-address -- --auctioneer addr_test1... --exporter addr_test1...` must say ALL READY.
+3. Derive the deployment: `npm run cardano:derive -- --dev --name preprod-demo --auctioneer addr_test1... --exporter addr_test1...` writes `deployments/preprod-demo.json` (the command refuses a hybrid registry without `--name`, or named `preprod-dev`).
+4. `$env:TEATRAIL_DEPLOYMENT = "preprod-demo"`, then `npm run cardano:demo-lots -- --dry-run`, then `npm run cardano:demo-lots`: five lots to Brokered, 15 transactions in total, one typed `go`, and each step is verified on chain before the next. It stops at the first failure, and it can be re-run at any point (it reads the chain, never repeats a step).
+5. Post the five 64-hex lot names (public) in the group, and push `deployments/preprod-demo.json`.
+
+The CLIs (`mint`, `advance`, `prepare`, `negative`, `lots`, `verify`) now follow `TEATRAIL_DEPLOYMENT` and refuse to act for a role whose key is not a dev wallet in that deployment.
+
 ## D8: the Midnight to Sold handoff
 
 Midnight is not ready (`sealed_auction.compact` is an uncompiled draft, there is no `midnight.ts`), so D8 builds the Cardano side and a labelled fallback, and leaves a seam for Person B.

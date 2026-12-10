@@ -14,7 +14,7 @@ import { buildAdvanceTx, CHECKPOINT_ROLES, type AdvanceInput, type CheckpointRol
 import { ROLES } from "../../src/lib/cardano/script";
 import { manualSale } from "../../src/lib/cardano/saleHandoff";
 import { getProvider, getReader, loadAddresses, loadEnv, loadMnemonic, redact } from "./chain";
-import { assertRoleAddress, loadDeployment } from "./context";
+import { loadDeployment, requireHeld } from "./context";
 import { verifyAdvance } from "./advanceVerify";
 import { advanceJournalFile } from "./journal";
 import { runAdvance, type AdvanceDeps } from "./advanceRunner";
@@ -46,7 +46,8 @@ async function main() {
 
   const dep = loadDeployment();
   const addresses = loadAddresses();
-  const roleKeys = Object.fromEntries(ROLES.map((r) => [r, assertRoleAddress(dep, r, addresses[r])])) as Record<(typeof ROLES)[number], string>;
+  // a demo deployment may register Lace accounts for some roles: the registry is the truth for keys; only roles a dev wallet holds can be acted for
+  const roleKeys = Object.fromEntries(ROLES.map((r) => [r, dep.registry[r][0]])) as Record<(typeof ROLES)[number], string>;
   const provider = getProvider(); // Mesh: script evaluation only
   const reader = getReader(); // strict reads + submission
   const ctx = { policyId: dep.script.policyId, scriptAddress: dep.script.scriptAddress, roleKeys };
@@ -54,7 +55,7 @@ async function main() {
   const deps: AdvanceDeps = {
     scriptAddress: ctx.scriptAddress,
     policyId: ctx.policyId,
-    utxos: (role: CheckpointRole) => reader.addressUtxos(addresses[role]),
+    utxos: (role: CheckpointRole) => { requireHeld(dep, role, addresses); return reader.addressUtxos(addresses[role]); },
     lotState: (lotName) => readLotState(reader, ctx, lotName),
     tip: () => reader.tip(),
     txDetail: (h) => reader.txDetail(h),

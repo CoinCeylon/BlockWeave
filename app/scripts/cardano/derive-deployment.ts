@@ -5,6 +5,10 @@
 //   npm run cardano:derive -- --roles roles.json --name preprod-demo
 //   npm run cardano:derive -- --roles roles.json --v2 --name preprod-v2-dev   # schema v2 (contracts/cardano/plutus.v2.json)
 //     roles.json: { "estate": "addr_test1... or 56-hex key hash", "factory": ..., ... }
+//   npm run cardano:derive -- --dev --name preprod-demo --auctioneer addr_test1... --exporter addr_test1...
+//     Hybrid: roles come from the dev wallets, except the ones given as flags (here two Lace accounts that sign on stage).
+//     --estate --factory --broker --auctioneer --exporter each take an address or a 56-hex key hash. --name is required
+//     with an override, and the result can never be named preprod-dev (that deployment holds the real dev lots).
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -23,7 +27,16 @@ const toKeyHash = (v: string) => (/^[0-9a-fA-F]{56}$/.test(v.trim()) ? v.trim() 
 function loadRoles(): { raw: Record<string, string>; name: string } {
   if (process.argv.includes("--dev")) {
     const w = JSON.parse(fs.readFileSync(devWalletsPath(), "utf8")).wallets;
-    return { raw: Object.fromEntries(ROLES.map((r) => [r, w[r].address])), name: arg("name") ?? (V2 ? "preprod-v2-dev" : "preprod-dev") };
+    const raw: Record<string, string> = Object.fromEntries(ROLES.map((r) => [r, w[r].address]));
+    const overridden = ROLES.filter((r) => arg(r) !== undefined);
+    for (const r of overridden) raw[r] = arg(r)!;
+    const name = arg("name") ?? (V2 ? "preprod-v2-dev" : "preprod-dev");
+    if (overridden.length) {
+      if (arg("name") === undefined) throw new Error(`--name is required when overriding roles (${overridden.join(", ")}): a hybrid registry is a different deployment`);
+      if (name === "preprod-dev" || name === "preprod-v2-dev") throw new Error(`a deployment with overridden roles cannot be named ${name}`);
+      console.log(`Hybrid registry: ${overridden.join(", ")} from the flags, the other roles from the dev wallets.`);
+    }
+    return { raw, name };
   }
   const f = arg("roles");
   if (!f) throw new Error("pass --dev or --roles <file.json>");

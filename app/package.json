@@ -24,6 +24,8 @@
     "cardano:advance-v2": "tsx scripts/cardano/advance-v2.ts",
     "cardano:verify-v2": "tsx scripts/cardano/verify-v2.ts",
     "cardano:negative-v2": "tsx scripts/cardano/negative-v2.ts",
+    "cardano:demo-lots": "tsx scripts/cardano/demo-lots.ts",
+    "cardano:check-address": "tsx scripts/cardano/check-address.ts",
     "aiken:wsl": "tsx scripts/cardano/aiken-wsl.ts",
     "test:midnight": "tsx --test \"tests/midnight/*.test.ts\"",
     "midnight:sync": "node -e \"for (const f of ['index.js','index.d.ts']) require('fs').copyFileSync('../contracts/midnight/managed/sealed_auction/contract/'+f, 'src/lib/midnight/generated/'+f)\""

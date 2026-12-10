@@ -14,6 +14,15 @@ do the last step or two.
 repo yet) (video, 2 rehearsals, finale, 1 spare), plus the
 fully exported lot `33883bd1…7c80` for the QR scan.
 
+### Roles on stage: the `preprod-demo` deployment (Gana)
+
+`preprod-demo` is a **hybrid** registry: the **Estate, Factory and Broker** keys are the dev wallets (the CLI signs for them, so the lots are prepared offline of the stage), and the **Auction house (auctioneer) and Exporter** keys are two **Lace accounts**, the only ones that sign live. So on stage:
+
+- Sold is signed by the Lace account registered as **Auction house**; Exported by the Lace account registered as **Exporter**. In Lace switch account, then press "Connect Lace" again in the app; the app says "not a registered role" if the wrong account is connected.
+- Each of those two Lace accounts needs **at least 10 tADA** from the Preprod faucet **and a separate 5 tADA collateral UTxO** (Lace Settings, Collateral, or send yourself 5 tADA) plus the rest as a second UTxO. Check before the day: `npm run cardano:check-address -- --auctioneer <address> --exporter <address>` (read only, public addresses only).
+- The five prepared lots come from `npm run cardano:demo-lots` (see `docs/CARDANO-CHECKLIST.md`, "Demo deployment").
+- **The lot `33883bd1…` for the QR scan lives on `preprod-dev`, a different deployment, so it does NOT open under `TEATRAIL_DEPLOYMENT=preprod-demo`.** The Exported lot for the scan page is the one taken through the full run (auction, verified Sold, Exported) on `preprod-demo`.
+
 ## Before (the evening before, or at least 1 hour before)
 
 1. **Laptop, internet on.** In WSL: `cd ~/blockweave && git pull`, then `cd app && npm install && npm run build`.

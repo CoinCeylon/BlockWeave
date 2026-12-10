@@ -18,7 +18,7 @@ import { isPureAda } from "../../src/lib/cardano/mintTx";
 import { runNegativeProofs, type Actor, type CaseResult } from "../../src/lib/cardano/tamperTx";
 import { assessPrep, CHECKPOINT_PREP, ESTATE_PREP } from "../../src/lib/cardano/utxoPrep";
 import { getProvider, getReader, loadAddresses, loadEnv, redact } from "./chain";
-import { assertRoleAddress, loadDeployment } from "./context";
+import { heldRoles, loadDeployment } from "./context";
 import { readLotState } from "./lotState";
 import { blueprintPath, repoRoot } from "./paths";
 
@@ -35,7 +35,7 @@ async function main() {
 
   const dep = loadDeployment();
   const addresses = loadAddresses();
-  for (const r of ROLES) assertRoleAddress(dep, r, addresses[r]);
+  const held = heldRoles(dep, addresses); // a demo deployment may register Lace accounts for some roles
   const provider = getProvider(); // Mesh: script evaluation only
   const reader = getReader(); // strict reads
   const ctx = { policyId: dep.script.policyId, scriptAddress: dep.script.scriptAddress };
@@ -48,6 +48,7 @@ async function main() {
   // each wallet that is shaped for script transactions can act as a (wrong or right) signer
   const actors: Partial<Record<RoleName, Actor>> = {};
   for (const role of ROLES) {
+    if (!held.has(role)) { console.log(`  ${role}: not a dev wallet in this deployment; cases that need it will be skipped`); continue; }
     const utxos = await reader.addressUtxos(addresses[role]);
     const prep = assessPrep(utxos, role === "estate" ? ESTATE_PREP : CHECKPOINT_PREP);
     if (prep.status !== "ready") { console.log(`  ${role}: wallet not prepared (${prep.status}); cases that need it will be skipped`); continue; }

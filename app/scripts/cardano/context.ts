@@ -26,7 +26,14 @@ export type Deployment = {
   script: DerivedScript;
 };
 
-export function loadDeployment(name = "preprod-dev"): Deployment {
+/** Which deployment the CLIs act on: TEATRAIL_DEPLOYMENT (the same variable the server reads), default preprod-dev. */
+export function deploymentNameFromEnv(env: Record<string, string | undefined> = process.env): string {
+  const name = (env.TEATRAIL_DEPLOYMENT ?? "preprod-dev").trim();
+  if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(name)) throw new Error("TEATRAIL_DEPLOYMENT must be a plain deployment name such as preprod-demo");
+  return name;
+}
+
+export function loadDeployment(name = deploymentNameFromEnv()): Deployment {
   const file = path.join(deploymentsDir(), `${name}.json`);
   if (!fs.existsSync(file)) throw new Error(`${file} not found. Run \`npm run cardano:derive -- --dev\` first.`);
   const manifest = JSON.parse(fs.readFileSync(file, "utf8")) as Manifest;
@@ -54,4 +61,24 @@ export function assertRoleAddress(dep: Deployment, role: RoleName, address: stri
   const pkh = deserializeAddress(address).pubKeyHash;
   if (pkh !== dep.registry[role][0]) throw new Error(`the ${role} wallet address does not carry the ${role} key registered in the deployment`);
   return pkh;
+}
+
+/**
+ * The roles whose registered key belongs to a dev wallet in .secrets (the CLIs can sign for those). A demo deployment
+ * may register a Lace account for some roles (the auctioneer and exporter sign on stage); the CLIs must never try to
+ * act for those, so this is checked before building anything.
+ */
+export function heldRoles(dep: Deployment, addresses: Record<RoleName, string>): Set<RoleName> {
+  const held = new Set<RoleName>();
+  for (const r of ROLES) {
+    try { if (deserializeAddress(addresses[r]).pubKeyHash === dep.registry[r][0]) held.add(r); } catch { /* not a usable address */ }
+  }
+  return held;
+}
+
+/** Throws unless a dev wallet holds this role's registered key; the message says what to do instead. */
+export function requireHeld(dep: Deployment, role: RoleName, addresses: Record<RoleName, string>): string {
+  if (!heldRoles(dep, addresses).has(role))
+    throw new Error(`in deployment "${dep.name}" the ${role} is not one of the dev wallets (its key belongs to another wallet, for example a Lace account), so this command cannot act as the ${role}. Sign that step in the app with that wallet.`);
+  return dep.registry[role][0];
 }
