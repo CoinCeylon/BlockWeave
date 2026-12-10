@@ -102,6 +102,11 @@ The five prepared lots (one each: video, two rehearsals, finale, spare). A lot c
 - **Why.** On a fresh clone, `npm run test:midnight` in `app/` fails one test (`auctionProvider.test.ts`) because it needs the Midnight workspace installed and compiled. Judges or teammates running the tests will see a red test and not know why.
 - **How.** Confirm the steps in the README ("Run it": `cd contracts/midnight && npm install && npm run compile`) make it pass, and add a one-line note next to `test:midnight` if the order matters.
 - **Done means.** A fresh clone following the README gets 8 of 8.
+- **Done (10 Dec, Kavishan).** Following the README in order works: on a fresh clone with Compact 0.36.1,
+  `contracts/midnight` gives 11/11 (`npm test`) and 12/12 (`test:service`), then `test:midnight` gives 10/10 (the
+  "8" above counted the failing file as one test; it holds three). `test:midnight` now checks first that
+  `contracts/midnight` is installed and compiled, and if not, stops with the exact command to run instead of a
+  "Cannot find module" failure. Notes added in both READMEs.
 
 ### K4. Stage the finale auction and the video shots
 

@@ -133,7 +133,8 @@ newest auction for the lot in `cli/deployments/`.
 winner and the winning price.
 
 Tests, offline (simulator): `npm run test:service` here, `npm run test:midnight` in `app/` (the Auction page's
-calls through the service to a sale the server's verifier accepts).
+calls through the service to a sale the server's verifier accepts). `test:midnight` needs this folder installed and
+compiled first (`npm install && npm run compile:fast` is enough); on a fresh clone it says so and stops.
 
 ## This week's checklist
 

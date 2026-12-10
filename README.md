@@ -74,6 +74,10 @@ cd contracts/midnight && npm install && npm run compile && npm test && npm run t
 cd app && npm run test:midnight             # Auction page calls → service → verified sale
 ```
 
+`test:midnight` imports the bidder service from `contracts/midnight`, so run the line above it first (once). For the
+tests alone, `npm run compile:fast` is enough there; the full `npm run compile` adds the proving keys that real
+auctions need. If that folder isn't set up, `test:midnight` stops before running and says what to do.
+
 Copy `.env.example` to `app/.env.local` for chain settings.
 
 ### Real Cardano data (Preprod)
