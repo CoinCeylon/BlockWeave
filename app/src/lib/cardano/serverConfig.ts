@@ -138,7 +138,7 @@ let singleton: ChainServer | null = null;
  * server refuses "midnight" sales (chainTx says so) and the Auction page offers the demo-manual sale. A
  * malformed key is reported in the server log rather than taking the Cardano writes down with it.
  */
-function midnightSaleVerifier(env: Env = process.env): SaleVerifier | undefined {
+export function midnightSaleVerifier(env: Env = process.env): SaleVerifier | undefined {
   try {
     const cfg = midnightVerifierConfigFromEnv(env);
     return cfg ? createMidnightSaleVerifier(cfg) : undefined;

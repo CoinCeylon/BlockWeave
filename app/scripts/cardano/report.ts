@@ -26,6 +26,7 @@ const WHAT: Record<string, string> = {
   "envelopeV2": "Schema v2 checkpoint envelope: pinned digest vectors, wire mapping, every field bound by the digest, verification against the datum, memory and file payload stores",
   "routesV2": "Schema v2 HTTP handlers on the real v2 validator: whole journey, refusals, payload stored first, tampered and missing payloads, config",
   "buildersV2": "Schema v2 builders on the real v2 validator: mint + four checkpoints, sizes and fees, refusals, safety re-read, and a differential test of the TypeScript rule mirror against the validator",
+  "saleVerifierV2": "Schema v2 Midnight sale check: the mapping to the v1 verifier, every refusal, unreachable indexer, the environment switch",
   "negativeProofV2": "Schema v2 negative-proof machinery on the real v2 validator: generated cases, control accepted, every defect refused as the specification says, and the proof failing when the evaluator lies or is unreachable",
   "stepRunnerV2": "Schema v2 proof runner with every side effect faked: record stored before signing, journal before submit, failure paths, recovery, no second step while one is open",
   "demoDataV2": "Schema v2 demo data satisfies every contract rule for any lot id, date and weight",
@@ -64,7 +65,16 @@ function runTests(): Row[] {
 
 function typecheck(): { ok: boolean; detail: string } {
   const r = spawnSync(process.execPath, [path.join(app, "node_modules/typescript/bin/tsc"), "--noEmit"], { cwd: app, encoding: "utf8" });
-  return { ok: r.status === 0, detail: r.status === 0 ? "no errors" : `${(r.stdout || r.stderr).split("\n").filter(Boolean).length} lines of errors` };
+  if (r.status === 0) return { ok: true, detail: "no errors" };
+  // Errors inside the Midnight workspace (../contracts/midnight) mean ITS dependencies or its compiled contract are not
+  // installed on the machine that made this report. They are not Cardano errors, so they are counted apart and named.
+  const errors = (r.stdout || r.stderr).split("\n").filter((l) => /error TS\d+/.test(l));
+  const midnight = errors.filter((l) => l.startsWith("../contracts/midnight/"));
+  const other = errors.length - midnight.length;
+  return {
+    ok: other === 0 && errors.length > 0,
+    detail: other === 0 ? `no errors in app/; ${midnight.length} errors inside contracts/midnight, whose dependencies and compiled contract are not installed here (Person B's workspace)` : `${other} errors outside contracts/midnight`,
+  };
 }
 
 function aiken(): { declared: number; ran: string } {

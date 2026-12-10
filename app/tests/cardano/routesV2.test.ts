@@ -25,6 +25,8 @@ import type { ChainLotV2 } from "../../src/lib/cardano/v2/lotView";
 import type { LotDatumV2 } from "../../src/lib/cardano/v2/types";
 import { STAGES, type Stage } from "../../src/lib/types";
 import { ALL, midnightSold } from "./v2Fixtures";
+import { createMidnightSaleVerifier, type AuctionPublicView } from "../../src/lib/midnight/saleVerifier";
+import { adaptSaleVerifier } from "../../src/lib/cardano/v2/saleVerifierV2";
 
 const bp: Blueprint = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../contracts/cardano/plutus.v2.json"), "utf8"));
 const COST_MODELS = [DEFAULT_V1_COST_MODEL_LIST, DEFAULT_V2_COST_MODEL_LIST, DEFAULT_V3_COST_MODEL_LIST];
@@ -355,6 +357,43 @@ test("Midnight sales: refused without a verifier, checked by one when present; a
   // a demo-manual sale that smuggles a Midnight id is refused by the contract rules
   const sneaky = { ...wireFor("Sold", ALL.sold()), midnightAuctionId: "MN-1" };
   assert.match((await sale(none, l0, sneaky)).body.error, /demo-manual sale must not carry Midnight references/);
+});
+
+test("Midnight sales through the REAL verifier adapter: a ledger that agrees lets the sale through; one that disagrees stops it before anything is stored", async () => {
+  const AUCTIONEER = "ab".repeat(32), ADDRESS = "cd".repeat(32), WINNER = "ef".repeat(32);
+  const lotAtBrokered = async (W: World) => {
+    const m = await step(W, "Harvested");
+    for (const s of ["Processed", "Brokered"] as const) await step(W, s, { lotName: m.lotName });
+    return m.lotName;
+  };
+  const midnightGroup = { ...wireFor("Sold", midnightSold()), midnightAuctionId: ADDRESS, winnerId: WINNER }; // 125000 cents/kg = 1250 LKR/kg
+  const prepare = async (W: World, lotName: string, group: WireGroup) => json(await W.handlers.prepare(post("tx/prepare", { kind: "advance", address: W.w.auctioneer.addr, lotName, group })));
+  const ledger = (lotName: string, over: Partial<AuctionPublicView> = {}) => async () => ({ phase: "CLOSED", lotId: lotName, auctioneer: AUCTIONEER, winner: WINNER, winningPrice: 1250n, ...over }) as AuctionPublicView;
+  const verifierFor = (read: () => Promise<AuctionPublicView | null>) => adaptSaleVerifier(createMidnightSaleVerifier({ indexer: "x", indexerWS: "y", auctioneerPk: AUCTIONEER }, read));
+
+  // the lot name is only known after the mint, so the verifier reads it from the call
+  const W = await world({ saleVerifierV2: async (s, lot) => verifierFor(ledger(lot))(s, lot) });
+  const lot = await lotAtBrokered(W);
+  const ok = await prepare(W, lot, midnightGroup);
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.ok(ok.body.summary.some((l: string) => /Midnight sale, verified/.test(l)));
+  assert.equal((await json(await W.handlers.payload(ok.body.digest))).status, 200, "the record was stored");
+
+  const puts = (X: World) => X.store.puts;
+  const wrongPrice = await world({ saleVerifierV2: async (s, l) => verifierFor(ledger(l, { winningPrice: 1300n }))(s, l) });
+  const l2 = await lotAtBrokered(wrongPrice);
+  const before = puts(wrongPrice);
+  const r2 = await prepare(wrongPrice, l2, midnightGroup);
+  assert.equal(r2.status, 409);
+  assert.match(r2.body.error, /Midnight does not confirm this sale: Price does not match the auction/);
+  assert.equal(puts(wrongPrice), before, "nothing was stored for a refused sale");
+
+  const cents = await world({ saleVerifierV2: async (s, l) => verifierFor(ledger(l))(s, l) });
+  const l3 = await lotAtBrokered(cents);
+  assert.match((await prepare(cents, l3, { ...midnightGroup, winningPriceMinorPerKg: "125050", totalSaleMinor: String((125050n * BigInt(midnightSold().sale!.soldQuantityG) + 500n) / 1000n) })).body.error, /whole number of rupees/);
+
+  const down = await world({ saleVerifierV2: async (s, l) => verifierFor(async () => { throw new Error("indexer down"); })(s, l) });
+  assert.match((await prepare(down, await lotAtBrokered(down), midnightGroup)).body.error, /could not be reached to verify the sale/);
 });
 
 test("submit is not an open relay: a forged token, the wrong wallet's witness and bad input are refused, and nothing reaches the chain", async () => {

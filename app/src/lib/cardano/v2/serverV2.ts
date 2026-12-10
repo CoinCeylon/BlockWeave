@@ -10,11 +10,22 @@ import { createHash } from "node:crypto";
 import { BlockfrostProvider } from "@meshsdk/core";
 import { StrictBlockfrost } from "../blockfrost";
 import { ChainConfigError } from "../chainApi";
-import { V2_TARGET, loadServerChainConfig, loadSigningMaterial } from "../serverConfig";
+import { V2_TARGET, loadServerChainConfig, loadSigningMaterial, midnightSaleVerifier } from "../serverConfig";
 import { createChainApiV2, createHandlersV2, type ServerV2 } from "./apiV2";
 import { FilePayloadStore } from "./payloadStoreFile";
+import { adaptSaleVerifier } from "./saleVerifierV2";
+import type { SaleVerifierV2 } from "./chainTx";
 
 let singleton: ServerV2 | null = null;
+
+/**
+ * The Midnight sale verifier for v2: the same one v1 uses (turned on by MIDNIGHT_AUCTIONEER_PK), adapted to v2 sales.
+ * Without it the server refuses "midnight" sales and the demo-manual sale is the only option.
+ */
+export function v2SaleVerifier(env: Record<string, string | undefined> = process.env): SaleVerifierV2 | undefined {
+  const v1 = midnightSaleVerifier(env);
+  return v1 ? adaptSaleVerifier(v1) : undefined;
+}
 
 /** One server (and one cache) per process. Config problems throw ChainConfigError and are retried on the next request. */
 export function getServerV2(): ServerV2 {
@@ -35,6 +46,7 @@ export function getServerV2(): ServerV2 {
         evaluator: new BlockfrostProvider(cfg.blockfrostProjectId), // script evaluation only; reads go through the strict client
         secret: createHash("sha256").update(`teatrail-submit-v2:${cfg.blockfrostProjectId}`).digest("hex"),
         store,
+        saleVerifierV2: v2SaleVerifier(),
       },
     };
   } catch (e) {
