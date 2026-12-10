@@ -7,7 +7,7 @@ import { BlockfrostProvider, type UTxO } from "@meshsdk/core";
 import { StrictBlockfrost } from "./blockfrost";
 import { ROLES, type RoleName } from "../../src/lib/cardano/script";
 import { fmtAda, type WalletBalance } from "../../src/lib/cardano/funding";
-import { devWalletsPath, repoRoot, secretsDir } from "./paths";
+import { devWalletsPath, repoRoot, secretsDir, secretsRoot } from "./paths";
 
 // ---- secret hygiene --------------------------------------------------------
 const secrets = new Set<string>();
@@ -35,7 +35,8 @@ function loadEnvFile(file: string) {
 /** Reads app/.env.local first (what Next.js uses), then the repo-root .env.local. */
 export function loadEnv() {
   const root = repoRoot();
-  for (const f of [path.join(root, "app", ".env.local"), path.join(root, ".env.local")]) if (fs.existsSync(f)) loadEnvFile(f);
+  const files = [path.join(root, "app", ".env.local"), path.join(root, ".env.local"), path.join(secretsRoot(), "app", ".env.local"), path.join(secretsRoot(), ".env.local")];
+  for (const f of new Set(files)) if (fs.existsSync(f)) loadEnvFile(f);
 }
 
 /** Reads (balances, tx status) go through the strict client; Mesh's provider is only used to submit. */

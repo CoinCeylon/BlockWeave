@@ -20,6 +20,10 @@
     "cardano:verify": "tsx scripts/cardano/verify-lot.ts",
     "cardano:report": "tsx scripts/cardano/report.ts",
     "cardano:bench-v2": "tsx scripts/cardano/benchmark-v2.ts",
+    "cardano:mint-v2": "tsx scripts/cardano/mint-v2.ts",
+    "cardano:advance-v2": "tsx scripts/cardano/advance-v2.ts",
+    "cardano:verify-v2": "tsx scripts/cardano/verify-v2.ts",
+    "cardano:negative-v2": "tsx scripts/cardano/negative-v2.ts",
     "aiken:wsl": "tsx scripts/cardano/aiken-wsl.ts"
   },
   "dependencies": {

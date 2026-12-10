@@ -23,6 +23,7 @@ import { decodeLotDatumV2, lotDatumV2Cbor, sameDatumV2 } from "../../src/lib/car
 import { MINT_V2_ALLOWANCE_LOVELACE, assertMintTxSafeV2, buildMintTxV2, type MintParamsV2 } from "../../src/lib/cardano/v2/mintTx";
 import { assertAdvanceTxSafeV2, buildAdvanceTxV2, nextDatumV2, readLotUtxoV2, type AdvanceInputV2, type AdvanceParamsV2, type BuiltAdvanceV2 } from "../../src/lib/cardano/v2/advanceTx";
 import { checkpointProblems, mintProblems, transitionProblems } from "../../src/lib/cardano/v2/rules";
+import { mutationsForTransition, terminalMutations } from "../../src/lib/cardano/v2/mutations";
 import { buildEnvelope, checkpointDigest, groupOf, verifyCheckpointPayload, type OutRef } from "../../src/lib/cardano/v2/envelope";
 import { MemoryPayloadStore } from "../../src/lib/cardano/v2/payloadStore";
 import { lotNameFromSeed } from "../../src/lib/cardano/lotName";
@@ -346,73 +347,24 @@ async function validatorAccepts(old: LotDatumV2, next: LotDatumV2, signer: W): P
 
 type Case = { label: string; old: LotDatumV2; next: LotDatumV2; signer: W };
 
-const BIG_FIELDS = new Set<string>();
-/** Every way to nudge one field of one group: bigints by +1, -1, 0 and a huge value; text to empty, 97 bytes, and a one-byte change. */
-function fieldCases(label: string, old: LotDatumV2, valid: LotDatumV2, signer: W, group: "origin" | "processing" | "brokerage" | "sale" | "export"): Case[] {
-  const out: Case[] = [];
-  const g = valid[group] as Record<string, unknown>;
-  for (const [k, v] of Object.entries(g)) {
-    if (k === "source" || k === "packagingType") continue; // enums: covered by explicit cases
-    const variants: unknown[] = [];
-    if (typeof v === "bigint") variants.push(v + 1n, v - 1n, 0n, 10n ** 16n, -v);
-    else if (typeof v === "string" && k.endsWith("Commitment")) variants.push("", "c3c3", "c3".repeat(33)); // hex fields: only valid hex
-    else if (typeof v === "string") variants.push("", "x".repeat(97), v + "x", v.slice(0, -1) || "y");
-    for (const x of variants) {
-      BIG_FIELDS.add(`${group}.${k}`);
-      out.push({ label: `${label}: ${group}.${k} = ${typeof x === "bigint" ? x : JSON.stringify(String(x).slice(0, 12))}`, old, next: { ...valid, [group]: { ...g, [k]: x } } as LotDatumV2, signer });
-    }
-  }
-  return out;
-}
-
+/** The cases come from the shared generator (src/lib/cardano/v2/mutations.ts), which `cardano:negative-v2` also uses on Preprod. */
 function stageCases(): Case[] {
-  const cases: Case[] = [];
-  const stages: [string, LotDatumV2, LotDatumV2, W, "processing" | "brokerage" | "sale" | "export"][] = [
-    ["Processed", harvested(), processed(), factory, "processing"],
-    ["Brokered", processed(), brokered(), broker, "brokerage"],
-    ["Sold", brokered(), sold(), auctioneer, "sale"],
-    ["Exported", sold(), exportedDatum(), exporter, "export"],
+  const roleKeys = { estate: estate.pkh, factory: factory.pkh, broker: broker.pkh, auctioneer: auctioneer.pkh, exporter: exporter.pkh };
+  const byPkh = new Map<string, W>([estate, factory, broker, auctioneer, exporter, stranger].map((w) => [w.pkh, w]));
+  const steps: [string, LotDatumV2, LotDatumV2, W][] = [
+    ["Processed", harvested(), processed(), factory],
+    ["Brokered", processed(), brokered(), broker],
+    ["Sold", brokered(), sold(), auctioneer],
+    ["Exported", sold(), exportedDatum(), exporter],
   ];
-  for (const [name, old, valid, signer, group] of stages) {
-    cases.push({ label: `${name}: control`, old, next: valid, signer });
-    cases.push(...fieldCases(name, old, valid, signer, group));
-    // who signs and who is recorded as the holder
-    for (const [wname, w] of Object.entries({ estate, factory, broker, auctioneer, exporter, stranger })) {
-      cases.push({ label: `${name}: ${wname} signs and is the holder`, old, next: { ...valid, holder: w.pkh }, signer: w });
-      cases.push({ label: `${name}: the right role signs but ${wname} is recorded`, old, next: { ...valid, holder: w.pkh }, signer });
-    }
-    // header and digests
-    cases.push({ label: `${name}: lot id changes`, old, next: { ...valid, lotId: "OTHER" }, signer });
-    cases.push({ label: `${name}: estate changes`, old, next: { ...valid, estate: stranger.pkh }, signer });
-    cases.push({ label: `${name}: schema version changes`, old, next: { ...valid, schemaVersion: 3 as unknown as 2 }, signer });
-    cases.push({ label: `${name}: origin changes`, old, next: { ...valid, origin: { ...valid.origin, teaRegion: "Fake" } }, signer });
-    cases.push({ label: `${name}: no digest added`, old, next: { ...valid, checkpointDigests: old.checkpointDigests }, signer });
-    cases.push({ label: `${name}: two digests added`, old, next: { ...valid, checkpointDigests: [...valid.checkpointDigests, DIGEST(5)] }, signer });
-    cases.push({ label: `${name}: earlier digest rewritten`, old, next: { ...valid, checkpointDigests: [DIGEST(5), ...valid.checkpointDigests.slice(1)] }, signer });
-    cases.push({ label: `${name}: short digest`, old, next: { ...valid, checkpointDigests: [...old.checkpointDigests, "0102"] }, signer });
-    // group presence and preservation
-    cases.push({ label: `${name}: wrong stage`, old, next: { ...valid, stage: "Harvested" }, signer });
-    cases.push({ label: `${name}: skips ahead`, old, next: { ...valid, stage: "Exported" }, signer });
-    cases.push({ label: `${name}: group missing`, old, next: { ...valid, [group]: null } as LotDatumV2, signer });
-    cases.push({ label: `${name}: export group too early`, old, next: { ...valid, export: exportedDatum().export } as LotDatumV2, signer });
-    for (const earlier of ["processing", "brokerage", "sale"] as const) {
-      if (valid[earlier] && earlier !== group) {
-        cases.push({ label: `${name}: ${earlier} dropped`, old, next: { ...valid, [earlier]: null } as LotDatumV2, signer });
-        cases.push({ label: `${name}: ${earlier} edited`, old, next: { ...valid, [earlier]: { ...valid[earlier]!, ...(earlier === "processing" ? { teaGrade: "OP" } : earlier === "brokerage" ? { brokerCode: "XYZ" } : { winnerId: "OTHER" }) } } as LotDatumV2, signer });
-      }
-    }
-  }
-  // sale source rules
-  const b = brokered();
-  const s = sold();
-  cases.push({ label: "Sold: demo-manual with a Midnight auction id", old: b, next: { ...s, sale: { ...s.sale!, midnightAuctionId: "MN-1" } }, signer: auctioneer });
-  cases.push({ label: "Sold: demo-manual with a result reference", old: b, next: { ...s, sale: { ...s.sale!, midnightResultRef: "R-1" } }, signer: auctioneer });
-  cases.push({ label: "Sold: Midnight with both references", old: b, next: real(midnightSold()), signer: auctioneer });
-  cases.push({ label: "Sold: Midnight with no references", old: b, next: { ...s, sale: { ...s.sale!, source: "midnight" } }, signer: auctioneer });
-  cases.push({ label: "Sold: Midnight with one reference", old: b, next: { ...s, sale: { ...s.sale!, source: "midnight", midnightAuctionId: "MN-1" } }, signer: auctioneer });
-  cases.push({ label: "Sold: Midnight with an empty reference", old: b, next: { ...s, sale: { ...s.sale!, source: "midnight", midnightAuctionId: "MN-1", midnightResultRef: "" } }, signer: auctioneer });
-  cases.push({ label: "Exported: bulk packaging", old: real(midnightSold()), next: real(bulkExported()), signer: exporter });
-  cases.push({ label: "Exported: the sale group differs from the old one", old: sold(), next: { ...exportedDatum(), sale: { ...sold().sale!, winnerId: "OTHER" } }, signer: exporter });
+  const cases: Case[] = [];
+  for (const [name, old, valid, signer] of steps)
+    for (const c of mutationsForTransition({ old, valid, signerPkh: signer.pkh, roleKeys, strangerPkh: stranger.pkh }))
+      cases.push({ label: `${name}: ${c.label}`, old, next: c.next, signer: byPkh.get(c.signerPkh)! });
+  for (const c of terminalMutations(exportedDatum(), roleKeys, stranger.pkh)) cases.push({ label: `Exported (terminal): ${c.label}`, old: exportedDatum(), next: c.next, signer: byPkh.get(c.signerPkh)! });
+  // a Midnight sale and a bulk export on the Midnight-sold lot, as valid controls
+  cases.push({ label: "Sold: a Midnight sale (control)", old: brokered(), next: real(midnightSold()), signer: auctioneer });
+  cases.push({ label: "Exported: bulk packaging after a Midnight sale (control)", old: real(midnightSold()), next: real(bulkExported()), signer: exporter });
   return cases;
 }
 
