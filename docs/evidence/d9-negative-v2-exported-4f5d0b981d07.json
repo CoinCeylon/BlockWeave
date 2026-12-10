@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-12-10T03:53:20.590Z",
+  "network": "preprod",
+  "schemaVersion": 2,
+  "note": "evaluation only: nothing signed, nothing submitted, no collateral at risk; the expected outcome of each case is computed by the TypeScript rule mirror",
+  "policyId": "ff363d0662f20d8021270482ba8a611331283cbd1fa547ba0a27b5eb",
+  "scriptAddress": "addr_test1wrlnv0gxvteqmqppyuzg9w52vyfnz2puh50623a6pgnmt6ccwlsua",
+  "lotName": "4f5d0b981d076ab2517e9ef1eede3079a40f1161b850dd43252f8649b900c09a",
+  "lotUtxo": "44ed3148eefe595f1a029afbf33e664888acbb77ac898089f73edda873430c57#0",
+  "stage": "Exported",
+  "nextStage": null,
+  "controlAccepted": null,
+  "accepted": 0,
+  "refused": 3,
+  "fail": 0,
+  "inconclusive": 0,
+  "results": [
+    {
+      "id": "terminal-1",
+      "group": "stage",
+      "label": "the exporter exports it again",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"4dc5e88d-7c0e-451f-a535-e6fd8db38b90\\\""
+    },
+    {
+      "id": "terminal-2",
+      "group": "stage",
+      "label": "the estate reopens it as Harvested",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"d9557b6b-aa69-45c5-8f68-8ea9e2f297fe\\\""
+    },
+    {
+      "id": "terminal-3",
+      "group": "stage",
+      "label": "a stranger rewrites the export group",
+      "expect": "refused",
+      "verdict": "PASS",
+      "outcome": "refused-by-validator",
+      "detail": "Evaluate redeemers failed: Tx evaluation failed: \"{\\\"type\\\":\\\"jsonwsp/response\\\",\\\"version\\\":\\\"1.0\\\",\\\"servicename\\\":\\\"ogmios\\\",\\\"methodname\\\":\\\"EvaluateTx\\\",\\\"result\\\":{\\\"EvaluationFailure\\\":{\\\"ScriptFailures\\\":{}}},\\\"reflection\\\":{\\\"id\\\":\\\"d4e14521-a597-402d-8a89-b968bfa37a92\\\""
+    }
+  ]
+}
