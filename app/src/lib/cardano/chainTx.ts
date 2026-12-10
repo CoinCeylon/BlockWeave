@@ -39,8 +39,9 @@ export type TxContext = {
   /** server-only secret that keys the submit token (never sent to the browser) */
   secret: string;
   /**
-   * Confirms a sale against the Midnight ledger (Person B's module). Absent today: without it only
-   * demo-manual sales (labelled on chain) are accepted, never an unverified "midnight" one.
+   * Confirms a sale against the Midnight ledger (Person B's module, set by getChainServer() when
+   * MIDNIGHT_AUCTIONEER_PK is configured). Without it only demo-manual sales (labelled on chain) are
+   * accepted, never an unverified "midnight" one.
    */
   saleVerifier?: SaleVerifier;
 };

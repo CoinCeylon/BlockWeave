@@ -9,6 +9,8 @@ import { ROLES, deriveScript, lotTrackerCode, normalizeRegistry, type Blueprint,
 import { StrictBlockfrost } from "./blockfrost";
 import { ChainConfigError, createChainApi, type ChainApi } from "./chainApi";
 import type { TxContext, TxReader } from "./chainTx";
+import { createMidnightSaleVerifier, midnightVerifierConfigFromEnv } from "../midnight/saleVerifier";
+import type { SaleVerifier } from "./saleHandoff";
 
 export type ServerChainConfig = {
   network: "preprod";
@@ -131,6 +133,21 @@ export type ChainServer = {
 
 let singleton: ChainServer | null = null;
 
+/**
+ * Person B: the Midnight SaleVerifier, turned on by MIDNIGHT_AUCTIONEER_PK in app/.env.local. Without it the
+ * server refuses "midnight" sales (chainTx says so) and the Auction page offers the demo-manual sale. A
+ * malformed key is reported in the server log rather than taking the Cardano writes down with it.
+ */
+function midnightSaleVerifier(env: Env = process.env): SaleVerifier | undefined {
+  try {
+    const cfg = midnightVerifierConfigFromEnv(env);
+    return cfg ? createMidnightSaleVerifier(cfg) : undefined;
+  } catch (e) {
+    console.error(`[teatrail] Midnight sale verification is OFF: ${(e as Error).message}`);
+    return undefined;
+  }
+}
+
 /** One server (and one cache) per process. Config problems throw ChainConfigError and are retried on the next request. */
 export function getChainServer(): ChainServer {
   if (singleton) return singleton;
@@ -148,6 +165,7 @@ export function getChainServer(): ChainServer {
         policyId: cfg.policyId, scriptAddress: cfg.scriptAddress, appliedCode, roleKeys,
         evaluator: new BlockfrostProvider(cfg.blockfrostProjectId), // script evaluation only; reads go through the strict client
         secret: createHash("sha256").update(`teatrail-submit-v1:${cfg.blockfrostProjectId}`).digest("hex"),
+        saleVerifier: midnightSaleVerifier(),
       },
     };
   } catch (e) {
