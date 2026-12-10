@@ -27,6 +27,7 @@
     "cardano:demo-lots": "tsx scripts/cardano/demo-lots.ts",
     "cardano:check-address": "tsx scripts/cardano/check-address.ts",
     "aiken:wsl": "tsx scripts/cardano/aiken-wsl.ts",
+    "pretest:midnight": "node scripts/check-midnight-workspace.mjs",
     "test:midnight": "tsx --test \"tests/midnight/*.test.ts\"",
     "midnight:sync": "node -e \"for (const f of ['index.js','index.d.ts']) require('fs').copyFileSync('../contracts/midnight/managed/sealed_auction/contract/'+f, 'src/lib/midnight/generated/'+f)\""
   },
