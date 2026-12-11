@@ -51,7 +51,7 @@ The five prepared lots (one each: video, two rehearsals, finale, spare). A lot c
   1. Run the readiness check first (read only): `npm run cardano:check-address -- --auctioneer <Auction house address> --exporter <Exporter address>`. It must say ALL READY. If not, it says exactly what is missing (funds, or a separate 5 tADA collateral UTxO).
   2. Use the **spare lot** (`88407440…`) for this first try, so no rehearsal lot is spent. Set `TEATRAIL_DEPLOYMENT=preprod-demo` and `NEXT_PUBLIC_DATA_SOURCE=chain` in `app/.env.local`, run `npm run dev`, open http://localhost:3000.
   3. In Lace choose the **Auction house** account, press Connect Lace in the app. The top bar must show the account as a registered role (if it says "not a registered role", the wrong Lace account is selected).
-  4. Auction page, spare lot. If Midnight is not running, use the manual "record the sale by hand (demo)" form (the chain shows a `demo-manual:` label, which is honest). Sign in Lace.
+  4. Auction page, spare lot. **The manual "record the sale by hand (demo)" form only appears when the Midnight service is NOT connected** (`NEXT_PUBLIC_MIDNIGHT` unset). With the service on, as on Kavishan's laptop, the spare lot needs a closed Midnight auction instead: ask Kavishan to run `npm run stage -- --lot 88407440a44a5719548df509c7e260206429dbd07264029187eb84ef5a6c6bcd --to closed` first, then press "Write result to Cardano passport" and sign in Lace. That is the better test anyway: it checks the real Sold path end to end. (To test the manual path instead, restart the app without `NEXT_PUBLIC_MIDNIGHT`.)
   5. Switch Lace to the **Exporter** account, reconnect, Checkpoint page, sign Exported.
   6. Check on chain: `$env:TEATRAIL_DEPLOYMENT = "preprod-demo"; npm run cardano:verify -- --lot 88407440a44a5719548df509c7e260206429dbd07264029187eb84ef5a6c6bcd` (read only), and open the lot page: five signed steps.
 - **Done means.** One lot shows five signed steps on `preprod-demo`, `cardano:verify` passes, and you wrote it in the README ("No real Lace wallet run yet" line in "Honest limits") and in the checklist row D7. If Lace refuses, copy the exact error text (no keys) to the group; the likely causes are the wrong account selected, no separate collateral, or Lace on mainnet instead of Preprod.
@@ -96,6 +96,10 @@ The five prepared lots (one each: video, two rehearsals, finale, spare). A lot c
 - **Why.** Schema v2 has a field for it and the adapter does not check it, because your 3 Dec answers do not say what it should contain (the other two questions, price in whole LKR per kg and the winner and auction id formats, were answered and are in `docs/SCHEMA-V2-MVP.md` section 12).
 - **How.** One sentence in the group, for example "the transaction id of the closing transaction" or "not needed".
 - **Done means.** Gana records it in the v2 doc. Not demo-blocking: v2 is not in the demo.
+- **Answered (11 Dec, Kavishan).** It is not needed to check a sale: once an auction is CLOSED the contract allows no
+  more changes, so the auction address alone fixes the winner and the price. If v2 keeps the field, it should hold the
+  **transaction id of the closing `claimWin` transaction**; Kavishan will add that to the bidder service after the demo.
+  Recorded in `docs/SCHEMA-V2-MVP.md` section 12. Nothing to do before the demo.
 
 ### K3. Make the Midnight tests pass from a fresh checkout
 
@@ -109,6 +113,13 @@ The five prepared lots (one each: video, two rehearsals, finale, spare). A lot c
   "Cannot find module" failure. Notes added in both READMEs.
 
 ### K4. Stage the finale auction and the video shots
+
+**Reported by Kavishan, 11 Dec (not checked by Gana yet):** the bidder service is running on his laptop; the app is set
+to chain + `preprod-demo` + service; rehearsal lot `3DAE1682` is staged at the reveal; video lot `F99EB295` has its 3
+sealed bids. The spare lot `88407440` still needs `--to closed` for the first Lace signing (see G1 step 4). The plan he
+proposes: Gana comes to his laptop, adds the Auction house and Exporter Lace accounts and types in the Blockfrost key;
+then the first Lace signing on the spare lot, the live rehearsal on `3DAE1682`, and the video run on `F99EB295`
+(about 2 hours; Midnight steps can take 2–3 minutes because Preview's indexer was down).
 
 - **Why.** Every Midnight step takes about a minute; the finale must start from a staged auction.
 - **How.** Per the runbook: finale lot (`2A7A7A9D…`) staged with `--to reveal --start 1500` shortly before; the video lot (`F99EB295…`) staged with `--to bidding` so the start of the reveal can be filmed. Keep the terminal that prints "what the world sees" visible: it is the privacy proof.

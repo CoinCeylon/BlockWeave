@@ -184,7 +184,7 @@ A v2 Sold checkpoint can now be a real Midnight sale. The v2 server uses the SAM
 **Answers from Person B (Kavishan, 3 Dec) against the v1 contract, and what is still open.**
 1. Price: `winningPrice` is a whole number, **LKR per kg**. Answered; this is what the adapter assumes. Whether v2 may carry cents is still a design choice: a price with cents is refused for Midnight sales.
 2. Winner: a 32-byte hash of the bidder's Midnight secret key, **64 hex characters**; the auction id is the **contract address, 64 hex**. Answered; the demo-manual path keeps readable labels, and the forms must offer each only for its own sale source.
-3. `midnightResultRef`: **not answered** in his document (it predates the field). Still to ask: what should it hold (for example the closing transaction id)? The verifier does not check it yet.
+3. `midnightResultRef`: **answered by Kavishan on 11 Dec.** It is not needed to check a sale: once an auction is CLOSED the contract allows no more changes, so the auction address alone fixes the winner and the price. If v2 keeps the field, it should hold the **transaction id of the closing `claimWin` transaction** (he will add it to the bidder service after the demo). The v2 adapter does not require it, and nothing changes before the demo.
 
 Also from his answers: the fifth check (the auction was run by TeaTrail's auctioneer key, `MIDNIGHT_AUCTIONEER_PK`) is the one in the shared verifier, and his view for the demo is to stay on v1 (the v2 work is not part of the demo).
 
