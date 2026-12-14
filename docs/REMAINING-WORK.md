@@ -55,6 +55,10 @@ The five prepared lots (one each: video, two rehearsals, finale, spare). A lot c
   5. Switch Lace to the **Exporter** account, reconnect, Checkpoint page, sign Exported.
   6. Check on chain: `$env:TEATRAIL_DEPLOYMENT = "preprod-demo"; npm run cardano:verify -- --lot 88407440a44a5719548df509c7e260206429dbd07264029187eb84ef5a6c6bcd` (read only), and open the lot page: five signed steps.
 - **Done means.** One lot shows five signed steps on `preprod-demo`, `cardano:verify` passes, and you wrote it in the README ("No real Lace wallet run yet" line in "Honest limits") and in the checklist row D7. If Lace refuses, copy the exact error text (no keys) to the group; the likely causes are the wrong account selected, no separate collateral, or Lace on mainnet instead of Preprod.
+- **Done (12 Dec, Kavishan).** Signed in real Lace (Chrome, on Gana's laptop) with Gana's two registered accounts (Auction
+  house, Exporter) while Gana was ill; the recovery phrase never left that laptop. The app and bidder service ran on
+  Kavishan's laptop through a local port forward. Spare lot `88407440` and rehearsal lot `3DAE1682` are both Sold (Bidder B,
+  LKR 1,450/kg, reserve 1,200) and Exported, `cardano:verify` VERIFIED, 5 steps each. Ids: `docs/evidence/README.md` section 4.
 
 ### G2. Post the hand-over message in the group
 
@@ -67,6 +71,10 @@ The five prepared lots (one each: video, two rehearsals, finale, spare). A lot c
 - **Why.** It is the best 10 seconds of proof for the judges that the contract, not the app, refuses.
 - **How (needs no spending).** With Lace connected as the **Exporter** account, try the **Sold** step on a Brokered lot. The server refuses before anything is built: "must be signed by the auctioneer. This wallet is the exporter." Record that, plus the evidence from `docs/evidence/` for the on-chain refusals at Harvested and Exported.
 - **Done means.** One clean clip, and a line in the runbook shot list saying which one.
+- **Clip not possible from the app (14 Dec).** The Sold button is not offered to the Exporter account, so a wrong account
+  cannot try Sold on screen. The refusal proofs that exist instead: the real-Preprod evaluator refusals at Harvested and
+  Exported (`docs/evidence/d5-negative-harvested-299b51f6d821.json`, `d5-negative-exported-33883bd14894.json`, on
+  `preprod-dev`) and the offline tests against the same compiled validator (`docs/CARDANO-TEST-REPORT.md`).
 
 ### G4. Help Fikry put the read-only copy online (see F1)
 

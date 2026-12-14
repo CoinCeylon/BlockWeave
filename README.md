@@ -6,12 +6,13 @@ TeaTrail gives each lot of Ceylon tea a tamper-proof **digital passport on Carda
 are sold through a **sealed-bid auction on Midnight**, so buyers can trust where the tea came from and bidders
 never see each other's prices.
 
-> **Status (7 Dec 2026).** Both halves work on public test networks. **Cardano Preprod:** a lot has been minted
+> **Status (14 Dec 2026).** Both halves work on public test networks. **Cardano Preprod:** a lot has been minted
 > and moved through all five stages by five different registered keys, the contract refuses wrong transactions, and the
 > app reads real lots and records steps through a connected wallet. **Midnight Preview:** sealed-bid auctions run from
 > the app's Auction page; only hashes of the bids go on chain, and losing bids are never revealed. Before the server
-> writes a **Sold** step from an auction, it checks the result against Midnight's public ledger. Still to do: one run
-> of the whole journey on a real lot, and a real Lace-wallet run on the Cardano side. Evidence:
+> writes a **Sold** step from an auction, it checks the result against Midnight's public ledger. **Real Lace run (12
+> Dec):** lots `88407440` and `3DAE1682` were sold by live Midnight auctions and exported, with Sold and Exported signed
+> in Lace; `cardano:verify` prints VERIFIED for both. Evidence:
 > [Cardano checklist](docs/CARDANO-CHECKLIST.md), [Cardano evidence](docs/evidence/README.md), [Midnight evidence](docs/evidence/MIDNIGHT.md),
 > [test report](docs/CARDANO-TEST-REPORT.md),
 > [demo runbook](docs/DEMO-RUNBOOK.md).
@@ -92,7 +93,7 @@ To record steps from the browser, connect a wallet whose key is one of the five 
 
 The team demo runs on **`deployments/preprod-demo.json`**, a *hybrid* registry: the Estate, Factory and Broker keys are
 dev wallets (the CLI signs for them, so the lots are prepared before the stage) and the Auction house and Exporter keys
-are two Lace accounts, the only ones that sign live (Sold and Exported). Five lots are already at **Brokered** on it.
+are two Lace accounts, the only ones that sign live (Sold and Exported). Five lots were prepared to **Brokered** on it; `88407440` and `3DAE1682` are now Exported.
 
 ```bash
 # set TEATRAIL_DEPLOYMENT=preprod-demo (and NEXT_PUBLIC_DATA_SOURCE=chain) in app/.env.local, then
@@ -159,7 +160,8 @@ no key and no chain code.
 - Midnight runs on **Preview**, Cardano on **Preprod**: both public test networks, not mainnet.
 - Blockfrost is closing: Cardano Preprod access ends on 30 Dec 2026, after the finale. The next step is Demeter or
   Koios; Midnight Preview does not use Blockfrost.
-- No real Lace wallet run yet (the first will be Sold and Exported on `preprod-demo`). The wallet flow is tested offline against a throwaway signer that returns what CIP-30 returns, and in the browser against a test wallet that declines to sign, so the server builds the transaction and the wallet is asked to sign it, but nothing has been signed from Lace.
+- Sold and Exported have been signed from real Lace on two `preprod-demo` lots (12 Dec): Kavishan signed with Gana's two
+  registered accounts on Gana's laptop, with the app and bidder service on Kavishan's laptop (local port forward).
 - The role registry is fixed per deployment (a different registry means a different policy id and script address).
 - Contract rules proven on chain so far: all five stages in order by the right keys, and wrong transactions refused at Harvested and Exported (the other stages are proven offline against the same compiled validator). The same holds for schema v2: a full v2 journey and negative proofs at Harvested and Exported on Preprod; the other stages are proven offline.
 
