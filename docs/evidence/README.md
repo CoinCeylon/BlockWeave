@@ -40,6 +40,21 @@ Re-checked read-only against the live chain on **3 Dec 2026**: `npm run cardano:
 | `d6-lot-33883bd14894.json` | The exact JSON the UI gets for the full-journey lot: five history rows, roles in order |
 | `d6-lots-preprod.json` | The list of every lot on the deployment as the UI sees it |
 
+## 4. Real Lace run on `preprod-demo`: two lots, Midnight auction to export (12 Dec 2026)
+
+Deployment: policy id `bddd616769d180e58c8503c230f5378f36f9149878e91eb3f0dcea19`, script address `addr_test1wz7a6ct8d8gcpevvs5puyv84x78nd7g5npuwj84n7rww5xg6x7yf7` (`deployments/preprod-demo.json`).
+
+Sold and Exported were signed in **real Lace** (Chrome, on Gana's laptop) by Kavishan, using Gana's two registered accounts (Auction house, Exporter) while Gana was ill. The recovery phrase never left that laptop. The app and the Midnight bidder service ran on Kavishan's laptop, reached through a local port forward. `cardano:verify` printed `VERIFIED` for both lots, 5 steps each (12 Dec 2026).
+
+Both lots were sold to **Bidder B (demo)** at **LKR 1,450/kg** (reserve 1,200). The losing bids (1,300 and 1,380) appear nowhere on chain.
+
+| Lot | Midnight auction id (Preview) | Sold | Exported |
+|---|---|---|---|
+| `88407440a44a5719548df509c7e260206429dbd07264029187eb84ef5a6c6bcd` (spare) | [`565fa8f96b3657eb832d45b48282281341b26441bb3729c66183c769bba0415e`](../../contracts/midnight/cli/deployments/565fa8f96b3657eb832d45b48282281341b26441bb3729c66183c769bba0415e.json) | [`84064ae7…5d2b`](https://preprod.cardanoscan.io/transaction/84064ae7f0aca46e5af1b6897aceeb6cafafc6e84ecdbdb825d75166ad305d2b) | [`e45a6ac9…4de1`](https://preprod.cardanoscan.io/transaction/e45a6ac9aa15dc38dc21ad8af5d1df099d696e9c86187d2689b13c6084a24de1) |
+| `3dae168260333e838cfd19a8442a84a6b469f9fe153ce5a8498de3eac96003ea` (rehearsal) | [`348fb788bc54b4c8f49f744c83ee113242f51bf62adce1bef746a611bccbef45`](../../contracts/midnight/cli/deployments/348fb788bc54b4c8f49f744c83ee113242f51bf62adce1bef746a611bccbef45.json) | [`7c0b9c4a…234e`](https://preprod.cardanoscan.io/transaction/7c0b9c4ad5701cb2ccf9b794bf288b3e5cb6d12d8dd6740e4b131497940f234e) | [`a850729f…dcb5`](https://preprod.cardanoscan.io/transaction/a850729f782841b04ad58a1fdbd668d5986eb9a476c6eb47f6e58b3e3252dcb5) |
+
+To check a lot yourself, set `TEATRAIL_DEPLOYMENT=preprod-demo` and run `npm run cardano:verify -- --lot <64-hex lot name>` as below.
+
 ## Reproduce
 
 From `app/` (Node 22+, a Preprod `BLOCKFROST_PROJECT_ID` in `app/.env.local`):
@@ -55,6 +70,4 @@ npm run cardano:report                                      # offline: rebuilds 
 
 ## What is not evidence yet
 
-- A real Lace wallet signing in the browser (the flow is tested offline with a throwaway wallet that returns what CIP-30 returns).
-- A real Midnight result behind the Sold step.
 - Aiken: the 12 contract checks pass (Aiken v1.1.24+bacbeb3, run in WSL on 3 Dec 2026) and a rebuilt blueprint is byte-identical to the committed `plutus.json`. These are contract unit tests, not on-chain evidence.

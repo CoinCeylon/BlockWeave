@@ -1,0 +1,21 @@
+{
+  "network": "preview",
+  "address": "42ba55648c41b10ae5acef275085a8113fc5414f73427094f8b008884489fbd3",
+  "lotId": "f99eb2958674835010c2ae4a4618621cc04627bb9603c69a8d8e564f6a1ad43d",
+  "reserve": 1200,
+  "deployedAt": "2026-12-10T17:54:21.203Z",
+  "bidders": {
+    "d47b27af99c95daab3cc59d2438d754f119e0cd459f59b2a2d122b2e8e74e885": {
+      "id": "buyer-a",
+      "name": "Bidder A (demo)"
+    },
+    "1f41519b87889342d80f72cb626e5af31a2344b2b929851b37c4eb6814a5a108": {
+      "id": "buyer-b",
+      "name": "Bidder B (demo)"
+    },
+    "2391428b07a490494d3410e9f9395da70db87a32c4c7769781b48ff398c7906d": {
+      "id": "buyer-c",
+      "name": "Bidder C (demo)"
+    }
+  }
+}

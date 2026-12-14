@@ -106,7 +106,7 @@ export default function EstatePage() {
               onChange={(e) => setForm({ ...form, note: e.target.value })} />
           </div>
 
-          <div className="space-y-2 border-t border-line pt-5">
+          <div className="space-y-2 border-t border-rule pt-5">
             <button className="btn w-full py-3" disabled={busy || !gate.ready}>
               {gate.ready ? <PlusIcon /> : <LockIcon />}
               {busy ? "Signing…" : chain ? "Mint with my wallet" : `Mint as ${party.name}`}

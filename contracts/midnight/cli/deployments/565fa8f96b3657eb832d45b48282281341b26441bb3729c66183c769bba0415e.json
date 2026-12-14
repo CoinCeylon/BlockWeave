@@ -1,0 +1,25 @@
+{
+  "network": "preview",
+  "address": "565fa8f96b3657eb832d45b48282281341b26441bb3729c66183c769bba0415e",
+  "lotId": "88407440a44a5719548df509c7e260206429dbd07264029187eb84ef5a6c6bcd",
+  "reserve": 1200,
+  "deployedAt": "2026-12-11T13:53:21.274Z",
+  "bidders": {
+    "ad5a53a6fd59438e9445a3eac53c2d7508b3c0167f0362ef996ea6d254b01893": {
+      "id": "buyer-a",
+      "name": "Bidder A (demo)"
+    },
+    "5b8629836ff02927526f0c82b0677c05fc1a4043ba3ad74d29a51fe633da438d": {
+      "id": "buyer-b",
+      "name": "Bidder B (demo)"
+    },
+    "9e14a286cedfd1fe166d25b9f506a0eeca039157df90bd6de1f6670071fba784": {
+      "id": "buyer-c",
+      "name": "Bidder C (demo)"
+    }
+  },
+  "result": {
+    "winnerPk": "5b8629836ff02927526f0c82b0677c05fc1a4043ba3ad74d29a51fe633da438d",
+    "winningPrice": 1450
+  }
+}
