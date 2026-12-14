@@ -1,10 +1,16 @@
 # TeaTrail
 
-**Every lot of Ceylon tea, verified.** Team BlockWeave · UniHack 2026 · Theme: Blockchain for Real-World Adoption
+**Every lot of Ceylon tea, verified.** Team Yaali · Project BlockWeave · UniHack 2026 · Theme: Blockchain for Real-World Adoption
 
 TeaTrail gives each lot of Ceylon tea a tamper-proof **digital passport on Cardano**, from estate to export. Lots
 are sold through a **sealed-bid auction on Midnight**, so buyers can trust where the tea came from and bidders
 never see each other's prices.
+
+> **▶ [Watch the demo video (about 4 min)](https://youtu.be/kUDdAJ1WeIY)**
+>
+> **Live link:** we are still setting up hosting, so a public live link is not available yet. Until then, the app runs
+> on your own machine in about 5 minutes on demo data, with no wallet and no keys: see
+> [Quick start for judges](#quick-start-for-judges).
 
 > **Status (14 Dec 2026).** Both halves work on public test networks. **Cardano Preprod:** a lot has been minted
 > and moved through all five stages by five different registered keys, the contract refuses wrong transactions, and the
@@ -18,6 +24,28 @@ never see each other's prices.
 > [demo runbook](docs/DEMO-RUNBOOK.md).
 
 ---
+
+## Demo video
+
+**▶ [Watch the demo video (about 4 min)](https://youtu.be/kUDdAJ1WeIY)**: a real lot on Cardano Preprod with its Midnight auction
+record, then every feature of the app on demo data.
+
+## Key features
+
+- **A passport for every lot, on Cardano.** The estate mints one unique token per lot. Its origin details (estate,
+  region, grade, weight, harvest date) can never change.
+- **Each step signed by its own party.** Factory, broker, auction house and exporter each sign their step with a
+  registered key. The contract refuses the wrong party or the wrong order, and an exported lot is frozen for good.
+- **No passwords.** Each party signs in with its own Lace wallet, and the contract only accepts the registered key for
+  each role. In demo mode, pick a role from "Acting as" and try everything.
+- **Sealed-bid auction, on Midnight.** Bids go on chain only as hashes. A zero-knowledge proof checks each bid meets the
+  reserve. Only the winner and the winning price are revealed; losing bids never are.
+- **Verified hand-off.** Before writing Sold to Cardano, the server checks on Midnight's public ledger that the auction
+  closed, is for this lot, and was run by our auctioneer key.
+- **QR passport** anyone can scan to see the full journey, plus an optional **one-time pack registration** code inside
+  each pack that flags copied codes ([docs/PACK-REGISTRATION.md](docs/PACK-REGISTRATION.md)).
+- **Proven on public test networks.** On 12 Dec, lots `88407440` and `3DAE1682` went through the whole journey, signed
+  with a real Lace wallet and verified on chain ([docs/evidence](docs/evidence/README.md)).
 
 ## Who it's for
 
@@ -58,6 +86,31 @@ docs/         Team plan, Cardano checklist, test report, evidence
 ```
 
 ## Run it
+
+### Quick start for judges
+
+You need **Node.js 22** (20.9 or newer works), **npm** and **git**. No wallet, keys or blockchain access: the app runs on
+demo data with the same screens and contract rules. Type one line at a time (this also works in Windows PowerShell):
+
+```bash
+git clone https://github.com/CoinCeylon/BlockWeave.git
+cd BlockWeave/app
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. Then try the journey:
+
+1. Pick **Estate** under "Acting as" and issue a lot passport on the **Estate** page.
+2. On **Checkpoint**, try signing the next step as the wrong party (refused), then as the right one.
+3. On **Auction**, open a sealed-bid auction as the auction house, place bids as the bidders, lower the price and see
+   the winner. Losing bids stay hidden.
+4. Write the result to the passport, sign Exported as the exporter, and open the lot's passport and QR.
+
+Offline tests, in `app/`, need no network and no keys: `npm run test:cardano` (473 pass), `npm run test:packs`
+(40 pass). Results as of 14 Dec 2026; the Midnight tests below also need the Compact toolchain 0.36.1.
+
+### Everything else
 
 ```bash
 # Web app (mock data, no wallet needed)
