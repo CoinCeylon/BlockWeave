@@ -26,6 +26,8 @@
     "cardano:negative-v2": "tsx scripts/cardano/negative-v2.ts",
     "cardano:demo-lots": "tsx scripts/cardano/demo-lots.ts",
     "cardano:check-address": "tsx scripts/cardano/check-address.ts",
+    "packs:generate": "tsx scripts/packs/generate-packs.ts",
+    "test:packs": "tsx --test \"tests/packs/*.test.ts\"",
     "aiken:wsl": "tsx scripts/cardano/aiken-wsl.ts",
     "pretest:midnight": "node scripts/check-midnight-workspace.mjs",
     "test:midnight": "tsx --test \"tests/midnight/*.test.ts\"",
