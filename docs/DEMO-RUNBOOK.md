@@ -72,7 +72,7 @@ still run on the laptop. Owner: Fikry, with Gana for the Cardano settings.
 ## Live order (about 3 minutes)
 
 1. **Hook (20 s).** Judges scan the QR: the full journey of a real lot, estate to export, on their own phones.
-2. **Passport (30 s).** Lots page → the lot at Brokered: four signed steps, each by a different registered key.
+2. **Passport (30 s).** Lots page → the lot at Brokered: three signed steps (Harvested, Processed, Brokered), each by a different registered key.
 3. **Sealed auction (60-90 s).** Auction page: "what the world sees" panel shows 3 sealed bids as hashes, amounts
    hidden. Click **Lower price**. While Midnight proves it (~1 min), explain: the first sealed bid that meets the
    price proves it and wins at its own amount, and nobody else reveals anything. **Bidder B wins at 1,450.**
