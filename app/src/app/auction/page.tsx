@@ -352,7 +352,7 @@ export default function AuctionPage() {
             )}
 
             {isAuctioneer && auction?.phase === "BIDDING" && (
-              <p className="border-t border-line pt-4 text-xs text-muted">
+              <p className="border-t border-rule pt-4 text-xs text-muted">
                 {midnight
                   ? "To bid, switch “Viewing as” to another role (disconnect the wallet first if it is locked). The demo bidder service places the sealed bid for that role."
                   : chain ? "Bidders place their sealed bids from their own accounts." : "To bid, switch “Acting as” to Bidder A or Bidder B (demo)."}

@@ -25,9 +25,9 @@ function LotOption({ l, on, onPick }: { l: LotWithHistory; on: boolean; onPick: 
         {on && <CheckIcon className="h-3 w-3" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{l.region} · {l.grade} <span className="num text-xs font-normal text-muted">{lotCode(l.lotName)}</span></span>
+        <span className="block truncate text-sm font-medium">{l.region} · {l.grade}</span>
         <span className="num block text-xs text-muted">
-          {l.weightKg.toLocaleString()} kg · {n ? `next: ${n}` : "journey complete"}
+          <span className="font-mono">{lotCode(l.lotName)}</span> · {l.weightKg.toLocaleString()} kg · {n ? `next: ${n}` : "journey complete"}
         </span>
       </span>
       <StageBadge stage={l.stage} />
